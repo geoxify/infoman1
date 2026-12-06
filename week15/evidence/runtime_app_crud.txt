@@ -1,0 +1,10 @@
+=== Runtime Application (vetclinic_app@localhost) Authenticated CRUD Proof on vetclinic_db ===
+Spring Boot datasource user: vetclinic_app@localhost (DML-only, ddl-auto=none, NO root)
+POST /api/pets Status: 201
++----+------------------+------+---------+------+----------+
+| id | microchip_number | name | species | age  | owner_id |
++----+------------------+------+---------+------+----------+
+| 10 | MC-F3-LIVE-01    | Kiko | Dog     |    2 |        1 |
++----+------------------+------+---------+------+----------+
+PATCH /api/pets/10 Status: 200 -> {"id":10,"microchipNumber":"MC-F3-LIVE-01","name":"Kiko","species":"Dog","breed":"Aspin","age":3,"ownerId":1}
+DELETE /api/pets/10 Status: 204

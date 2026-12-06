@@ -1,0 +1,95 @@
+=== SESSION 1A: vetclinic_report@localhost Identity & Grants ===
++---------------+----------------------------+----------------------------+--------------+
+| mysql_version | client_user                | matched_account            | active_db    |
++---------------+----------------------------+----------------------------+--------------+
+| 26.7.0        | vetclinic_report@localhost | vetclinic_report@localhost | vetclinic_db |
++---------------+----------------------------+----------------------------+--------------+
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_appointment_schedule` TO `vetclinic_report`@`localhost`  |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
+
+=== SESSION 1B: Allowed Read on Views (v_appointment_schedule, v_veterinarian_workload) ===
++----------------+----------+----------------+--------------------+-----------+------------------+
+| appointment_id | pet_name | owner_name     | veterinarian_name  | status    | consultation_fee |
++----------------+----------+----------------+--------------------+-----------+------------------+
+|              1 | Bantay   | Carlos Mendoza | Dr. Roberto Cruz   | COMPLETED |           500.00 |
+|              2 | Milo     | Geoff Carino   | Dr. Elena Torres   | COMPLETED |           850.00 |
+|              3 | Coco     | Ana Reyes      | Dr. Samuel Navarro | COMPLETED |           700.00 |
+|              4 | Max      | Carlos Mendoza | Dr. Roberto Cruz   | COMPLETED |           450.00 |
+|              5 | Luna     | Maria Santos   | Dr. Elena Torres   | SCHEDULED |           650.00 |
+|              6 | Bella    | Maria Santos   | Dr. Elena Torres   | SCHEDULED |           500.00 |
++----------------+----------+----------------+--------------------+-----------+------------------+
++-----------------+--------------------+--------------------+-----------------+------------------+
+| veterinarian_id | veterinarian_name  | total_appointments | scheduled_count | total_fee_billed |
++-----------------+--------------------+--------------------+-----------------+------------------+
+|               1 | Dr. Roberto Cruz   |                  2 |               0 |           950.00 |
+|               2 | Dr. Elena Torres   |                  3 |               2 |          2000.00 |
+|               3 | Dr. Samuel Navarro |                  1 |               0 |           700.00 |
++-----------------+--------------------+--------------------+-----------------+------------------+
+
+=== SESSION 1C: Denied Direct Read on Base Table (owner) ===
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'vetclinic_report'@'localhost' for table 'owner'
+
+=== SESSION 1D: Denied Write (INSERT) on Base Table (owner) ===
+ERROR 1142 (42000) at line 1: INSERT command denied to user 'vetclinic_report'@'localhost' for table 'owner'
+
+=== SESSION 1E: Denied Write (UPDATE) on View (v_appointment_schedule) ===
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'vetclinic_report'@'localhost' for table 'v_appointment_schedule'
+
+=== SESSION 2 (ADMIN root@localhost): REVOKE SELECT ON v_appointment_schedule ===
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
+
+=== SESSION 3A (RECONNECTED vetclinic_report@localhost): Revoked View Read DENIED ===
++----------------------------+----------------------------+
+| client_user                | matched_account            |
++----------------------------+----------------------------+
+| vetclinic_report@localhost | vetclinic_report@localhost |
++----------------------------+----------------------------+
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'vetclinic_report'@'localhost' for table 'v_appointment_schedule'
+
+=== SESSION 3B (RECONNECTED vetclinic_report@localhost): Unrevoked View Read Still Allowed ===
++-----------------+--------------------+--------------------+
+| veterinarian_id | veterinarian_name  | total_appointments |
++-----------------+--------------------+--------------------+
+|               1 | Dr. Roberto Cruz   |                  2 |
+|               2 | Dr. Elena Torres   |                  3 |
+|               3 | Dr. Samuel Navarro |                  1 |
++-----------------+--------------------+--------------------+
+
+=== SESSION 4 (ADMIN root@localhost): RESTORE ONLY INTENDED SELECT ON v_appointment_schedule ===
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_appointment_schedule` TO `vetclinic_report`@`localhost`  |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
+
+=== SESSION 5 (RECONNECTED vetclinic_report@localhost): Restored View Read SUCCEEDS ===
++----------------------------+----------------------------+
+| client_user                | matched_account            |
++----------------------------+----------------------------+
+| vetclinic_report@localhost | vetclinic_report@localhost |
++----------------------------+----------------------------+
++----------------+----------+----------------+-----------+------------------+
+| appointment_id | pet_name | owner_name     | status    | consultation_fee |
++----------------+----------+----------------+-----------+------------------+
+|              1 | Bantay   | Carlos Mendoza | COMPLETED |           500.00 |
+|              2 | Milo     | Geoff Carino   | COMPLETED |           850.00 |
+|              3 | Coco     | Ana Reyes      | COMPLETED |           700.00 |
+|              4 | Max      | Carlos Mendoza | COMPLETED |           450.00 |
+|              5 | Luna     | Maria Santos   | SCHEDULED |           650.00 |
+|              6 | Bella    | Maria Santos   | SCHEDULED |           500.00 |
++----------------+----------+----------------+-----------+------------------+

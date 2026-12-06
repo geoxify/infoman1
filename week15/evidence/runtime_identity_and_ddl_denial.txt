@@ -1,0 +1,33 @@
+=== FRESH SESSION: vetclinic_app@localhost (vetclinic_priv_test) ===
++---------------+-------------------------+-------------------------+---------------------+
+| mysql_version | client_user             | matched_account         | active_db           |
++---------------+-------------------------+-------------------------+---------------------+
+| 26.7.0        | vetclinic_app@localhost | vetclinic_app@localhost | vetclinic_priv_test |
++---------------+-------------------------+-------------------------+---------------------+
++------------------------------------------------------------------------------------------------+
+| Grants for vetclinic_app@localhost                                                             |
++------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_app`@`localhost`                                              |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_db`.* TO `vetclinic_app`@`localhost`        |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_priv_test`.* TO `vetclinic_app`@`localhost` |
+| GRANT ALL PRIVILEGES ON `vetclinic_test`.* TO `vetclinic_app`@`localhost`                      |
++------------------------------------------------------------------------------------------------+
++----+----------------+
+| id | label          |
++----+----------------+
+|  1 | runtime_dml_ok |
++----+----------------+
+ERROR 1142 (42000) at line 7: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_probe'
+
+=== FRESH SESSION: vetclinic_app@localhost (vetclinic_db DDL denial check) ===
++-------------------------+-------------------------+--------------+
+| client_user             | matched_account         | active_db    |
++-------------------------+-------------------------+--------------+
+| vetclinic_app@localhost | vetclinic_app@localhost | vetclinic_db |
++-------------------------+-------------------------+--------------+
++-------------+
+| clinic_pets |
++-------------+
+|           6 |
++-------------+
+ERROR 1142 (42000) at line 4: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_ddl_probe'
