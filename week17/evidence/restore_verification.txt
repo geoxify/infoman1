@@ -1,0 +1,97 @@
+=== RESTORE TARGET VERIFICATION: vetclinic_restore_check ===
++-------------------------+-----------------------------+
+| restored_db             | restore_user                |
++-------------------------+-----------------------------+
+| vetclinic_restore_check | vetclinic_restore@localhost |
++-------------------------+-----------------------------+
++-----------------------------------+------------+
+| Tables_in_vetclinic_restore_check | Table_type |
++-----------------------------------+------------+
+| appointment                       | BASE TABLE |
+| clinic_user                       | BASE TABLE |
+| owner                             | BASE TABLE |
+| pet                               | BASE TABLE |
+| v_appointment_schedule            | VIEW       |
+| v_pet_owner_directory             | VIEW       |
+| v_veterinarian_workload           | VIEW       |
+| vaccination_record                | BASE TABLE |
+| veterinarian                      | BASE TABLE |
++-----------------------------------+------------+
++--------+------+------+-------+----------+--------------+
+| owners | vets | pets | appts | vaccines | clinic_users |
++--------+------+------+-------+----------+--------------+
+|      4 |    3 |    6 |     6 |        6 |            3 |
++--------+------+------+-------+----------+--------------+
++----+------------------+--------+---------+----------------+
+| id | microchip_number | name   | species | owner_name     |
++----+------------------+--------+---------+----------------+
+|  1 | MC-2026-001      | Bantay | Dog     | Carlos Mendoza |
+|  2 | MC-2026-002      | Luna   | Cat     | Maria Santos   |
+|  3 | MC-2026-003      | Milo   | Dog     | Geoff Carino   |
+|  4 | MC-2026-004      | Coco   | Parrot  | Ana Reyes      |
+|  5 | MC-2026-005      | Max    | Dog     | Carlos Mendoza |
+|  6 | MC-2026-006      | Bella  | Cat     | Maria Santos   |
++----+------------------+--------+---------+----------------+
++----------------+----------+----------------+--------------------+-----------+------------------+
+| appointment_id | pet_name | owner_name     | veterinarian_name  | status    | consultation_fee |
++----------------+----------+----------------+--------------------+-----------+------------------+
+|              1 | Bantay   | Carlos Mendoza | Dr. Roberto Cruz   | COMPLETED |           500.00 |
+|              2 | Milo     | Geoff Carino   | Dr. Elena Torres   | COMPLETED |           850.00 |
+|              3 | Coco     | Ana Reyes      | Dr. Samuel Navarro | COMPLETED |           700.00 |
+|              4 | Max      | Carlos Mendoza | Dr. Roberto Cruz   | COMPLETED |           450.00 |
+|              5 | Luna     | Maria Santos   | Dr. Elena Torres   | SCHEDULED |           650.00 |
+|              6 | Bella    | Maria Santos   | Dr. Elena Torres   | SCHEDULED |           500.00 |
++----------------+----------+----------------+--------------------+-----------+------------------+
++-----------------+--------------------+--------------------+-----------------+------------------+
+| veterinarian_id | veterinarian_name  | total_appointments | scheduled_count | total_fee_billed |
++-----------------+--------------------+--------------------+-----------------+------------------+
+|               1 | Dr. Roberto Cruz   |                  2 |               0 |           950.00 |
+|               2 | Dr. Elena Torres   |                  3 |               2 |          2000.00 |
+|               3 | Dr. Samuel Navarro |                  1 |               0 |           700.00 |
++-----------------+--------------------+--------------------+-----------------+------------------+
++-------------------------+-----------------------------+---------------+
+| TABLE_NAME              | DEFINER                     | SECURITY_TYPE |
++-------------------------+-----------------------------+---------------+
+| v_appointment_schedule  | vetclinic_restore@localhost | DEFINER       |
+| v_pet_owner_directory   | vetclinic_restore@localhost | DEFINER       |
+| v_veterinarian_workload | vetclinic_restore@localhost | DEFINER       |
++-------------------------+-----------------------------+---------------+
++--------------------+-----------------------------+-----------------+
+| TABLE_NAME         | CONSTRAINT_NAME             | CONSTRAINT_TYPE |
++--------------------+-----------------------------+-----------------+
+| appointment        | chk_appointment_fee         | CHECK           |
+| appointment        | chk_appointment_status      | CHECK           |
+| appointment        | fk_appointment_pet          | FOREIGN KEY     |
+| appointment        | fk_appointment_veterinarian | FOREIGN KEY     |
+| appointment        | uk_pet_vet_datetime         | UNIQUE          |
+| clinic_user        | chk_clinic_user_role        | CHECK           |
+| clinic_user        | chk_clinic_user_username    | CHECK           |
+| clinic_user        | fk_clinic_user_owner        | FOREIGN KEY     |
+| clinic_user        | uk_clinic_user_username     | UNIQUE          |
+| owner              | chk_owner_first_name        | CHECK           |
+| owner              | chk_owner_last_name         | CHECK           |
+| owner              | chk_owner_phone             | CHECK           |
+| pet                | chk_pet_age                 | CHECK           |
+| pet                | chk_pet_microchip           | CHECK           |
+| pet                | chk_pet_name                | CHECK           |
+| pet                | chk_pet_species             | CHECK           |
+| pet                | fk_pet_owner                | FOREIGN KEY     |
+| pet                | uk_pet_microchip            | UNIQUE          |
+| vaccination_record | chk_vaccine_name            | CHECK           |
+| vaccination_record | fk_vaccination_pet          | FOREIGN KEY     |
+| vaccination_record | uk_pet_vaccine_date         | UNIQUE          |
+| veterinarian       | chk_vet_first_name          | CHECK           |
+| veterinarian       | chk_vet_last_name           | CHECK           |
+| veterinarian       | uk_veterinarian_license     | UNIQUE          |
++--------------------+-----------------------------+-----------------+
+
+=== RUNTIME LEAST-PRIVILEGE & CONSTRAINT CHECK ON vetclinic_restore_check (vetclinic_app@localhost) ===
++-------------------------+-------------------------+
+| runtime_identity        | active_db               |
++-------------------------+-------------------------+
+| vetclinic_app@localhost | vetclinic_restore_check |
++-------------------------+-------------------------+
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_restore_probe'
+ERROR 3819 (HY000) at line 1: Check constraint 'chk_pet_age' is violated.
+ERROR 1452 (23000) at line 1: Cannot add or update a child row: a foreign key constraint fails (`vetclinic_restore_check`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE)
+ERROR 1062 (23000) at line 1: Duplicate entry 'MC-2026-001' for key 'pet.uk_pet_microchip'

@@ -1,0 +1,74 @@
+=== CLEAN INSTALL VERIFICATION: vetclinic_clean_check ===
++---------------------------------+------------+
+| Tables_in_vetclinic_clean_check | Table_type |
++---------------------------------+------------+
+| appointment                     | BASE TABLE |
+| clinic_user                     | BASE TABLE |
+| owner                           | BASE TABLE |
+| pet                             | BASE TABLE |
+| v_appointment_schedule          | VIEW       |
+| v_pet_owner_directory           | VIEW       |
+| v_veterinarian_workload         | VIEW       |
+| vaccination_record              | BASE TABLE |
+| veterinarian                    | BASE TABLE |
++---------------------------------+------------+
++--------+------+------+-------+----------+--------------+
+| owners | vets | pets | appts | vaccines | clinic_users |
++--------+------+------+-------+----------+--------------+
+|      4 |    3 |    6 |     6 |        6 |            0 |
++--------+------+------+-------+----------+--------------+
++--------------------+-----------------------------+-----------------+
+| TABLE_NAME         | CONSTRAINT_NAME             | CONSTRAINT_TYPE |
++--------------------+-----------------------------+-----------------+
+| appointment        | chk_appointment_fee         | CHECK           |
+| appointment        | chk_appointment_status      | CHECK           |
+| appointment        | fk_appointment_pet          | FOREIGN KEY     |
+| appointment        | fk_appointment_veterinarian | FOREIGN KEY     |
+| appointment        | uk_pet_vet_datetime         | UNIQUE          |
+| clinic_user        | chk_clinic_user_role        | CHECK           |
+| clinic_user        | chk_clinic_user_username    | CHECK           |
+| clinic_user        | fk_clinic_user_owner        | FOREIGN KEY     |
+| clinic_user        | uk_clinic_user_username     | UNIQUE          |
+| owner              | chk_owner_first_name        | CHECK           |
+| owner              | chk_owner_last_name         | CHECK           |
+| owner              | chk_owner_phone             | CHECK           |
+| pet                | chk_pet_age                 | CHECK           |
+| pet                | chk_pet_microchip           | CHECK           |
+| pet                | chk_pet_name                | CHECK           |
+| pet                | chk_pet_species             | CHECK           |
+| pet                | fk_pet_owner                | FOREIGN KEY     |
+| pet                | uk_pet_microchip            | UNIQUE          |
+| vaccination_record | chk_vaccine_name            | CHECK           |
+| vaccination_record | fk_vaccination_pet          | FOREIGN KEY     |
+| vaccination_record | uk_pet_vaccine_date         | UNIQUE          |
+| veterinarian       | chk_vet_first_name          | CHECK           |
+| veterinarian       | chk_vet_last_name           | CHECK           |
+| veterinarian       | uk_veterinarian_license     | UNIQUE          |
++--------------------+-----------------------------+-----------------+
++-----------------+--------------------+--------------------+-----------------+------------------+
+| veterinarian_id | veterinarian_name  | total_appointments | scheduled_count | total_fee_billed |
++-----------------+--------------------+--------------------+-----------------+------------------+
+|               1 | Dr. Roberto Cruz   |                  2 |               0 |           950.00 |
+|               2 | Dr. Elena Torres   |                  3 |               2 |          2000.00 |
+|               3 | Dr. Samuel Navarro |                  1 |               0 |           700.00 |
++-----------------+--------------------+--------------------+-----------------+------------------+
++-------------------------+-----------------------------+---------------+
+| TABLE_NAME              | DEFINER                     | SECURITY_TYPE |
++-------------------------+-----------------------------+---------------+
+| v_appointment_schedule  | vetclinic_restore@localhost | DEFINER       |
+| v_pet_owner_directory   | vetclinic_restore@localhost | DEFINER       |
+| v_veterinarian_workload | vetclinic_restore@localhost | DEFINER       |
++-------------------------+-----------------------------+---------------+
+
+=== RUNTIME LEAST-PRIVILEGE CHECK ON vetclinic_clean_check (vetclinic_app@localhost) ===
++-------------------------+-----------------------+
+| runtime_identity        | active_db             |
++-------------------------+-----------------------+
+| vetclinic_app@localhost | vetclinic_clean_check |
++-------------------------+-----------------------+
++-----------+
+| pet_count |
++-----------+
+|         6 |
++-----------+
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_clean_probe'

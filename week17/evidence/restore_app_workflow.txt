@@ -1,0 +1,17 @@
+=== RESTORE-TARGET PACKAGED JAR VERIFICATION (http://localhost:8081 -> vetclinic_restore_check) ===
+1) GET /api/health -> {"status":"UP","database":"UP"}
+2) POST /api/auth/login -> user=clinic_manager, role=ROLE_MANAGER
+3) GET /api/pets -> totalElements=6
+4) GET /api/reports/workload -> rows=3, vet1Fee=950
+5) POST /api/appointments/book -> id=14, status=SCHEDULED, fee=750
+6) POST /api/appointments/14/complete-visit (duplicate vaccine) -> HTTP 409 (rolled back)
+7) GET /api/appointments/14 post-rollback -> status=SCHEDULED, fee=750
+8) POST /api/appointments/14/complete-visit (valid) -> status=COMPLETED, fee=1100
+
+=== PACKAGED JAR STARTUP EXCERPT (sanitized) ===
+2026-12-06T21:13:58.742+08:00  INFO 17432 --- [webdev2] [           main] com.example.webdev2.Webdev2Application   : Starting Webdev2Application v0.0.1-SNAPSHOT using Java 24.0.2 with PID 17432 (C:\Users\geo\Desktop\Master Personal Folder\School\Moodle\webdev2\target\webdev2-0.0.1-SNAPSHOT.jar started by geo in C:\Users\geo\.gemini\antigravity\brain\bb3c0290-221d-4471-8327-178cefa9577a\scratch\clean_run_restore)
+2026-12-06T21:14:01.093+08:00  INFO 17432 --- [webdev2] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-06T21:14:01.430+08:00  INFO 17432 --- [webdev2] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@225ddf5f
+2026-12-06T21:14:01.448+08:00  INFO 17432 --- [webdev2] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-06T21:14:04.505+08:00  INFO 17432 --- [webdev2] [           main] com.example.webdev2.Webdev2Application   : Started Webdev2Application in 6.224 seconds (process running for 6.858)
+2026-12-06T21:14:04.631+08:00  INFO 17432 --- [webdev2] [           main] c.example.webdev2.runner.PetDataSeeder   : Task 1 Smoke Test � petRepository.findAll() returned 6 records: [Pet{id=1, microchipNumber='MC-2026-001', name='Bantay', species='Dog', breed='Aspin'}, Pet{id=2, microchipNumber='MC-2026-002', name='Luna', species='Cat', breed='Siamese'}, Pet{id=3, microchipNumber='MC-2026-003', name='Milo', species='Dog', breed='Golden Retriever'}, Pet{id=4, microchipNumber='MC-2026-004', name='Coco', species='Parrot', breed='African Grey'}, Pet{id=5, microchipNumber='MC-2026-005', name='Max', species='Dog', breed='Beagle'}, Pet{id=6, microchipNumber='MC-2026-006', name='Bella', species='Cat', breed='Persian'}]
