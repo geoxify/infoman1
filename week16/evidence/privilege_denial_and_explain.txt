@@ -1,0 +1,22 @@
++-------------------------+-------------------------+
+| USER()                  | CURRENT_USER()          |
++-------------------------+-------------------------+
+| vetclinic_app@localhost | vetclinic_app@localhost |
++-------------------------+-------------------------+
++------------------------------------------------------------------------------------------------+
+| Grants for vetclinic_app@localhost                                                             |
++------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_app`@`localhost`                                              |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_db`.* TO `vetclinic_app`@`localhost`        |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_priv_test`.* TO `vetclinic_app`@`localhost` |
+| GRANT ALL PRIVILEGES ON `vetclinic_test`.* TO `vetclinic_app`@`localhost`                      |
++------------------------------------------------------------------------------------------------+
+ERROR 1142 (42000) at line 4: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_ddl_probe'
+ERROR 1142 (42000) at line 6: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'unauthorized_ddl_probe'
++----+-------------+-------+------------+--------+-------------------------------------------------+-----------------------------+---------+-----------------------+------+----------+----------------+
+| id | select_type | table | partitions | type   | possible_keys                                   | key                         | key_len | ref                   | rows | filtered | Extra          |
++----+-------------+-------+------------+--------+-------------------------------------------------+-----------------------------+---------+-----------------------+------+----------+----------------+
+|  1 | SIMPLE      | v     | NULL       | const  | PRIMARY                                         | PRIMARY                     | 8       | const                 |    1 |   100.00 | Using filesort |
+|  1 | SIMPLE      | a     | NULL       | ref    | uk_pet_vet_datetime,fk_appointment_veterinarian | fk_appointment_veterinarian | 8       | const                 |    3 |    16.67 | Using where    |
+|  1 | SIMPLE      | p     | NULL       | eq_ref | PRIMARY                                         | PRIMARY                     | 8       | vetclinic_db.a.pet_id |    1 |   100.00 | NULL           |
++----+-------------+-------+------------+--------+-------------------------------------------------+-----------------------------+---------+-----------------------+------+----------+----------------+
