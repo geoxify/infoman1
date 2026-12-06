@@ -1,0 +1,94 @@
++---------------+
+| mysql_version |
++---------------+
+| 26.7.0        |
++---------------+
++-------------------------+------------+
+| Tables_in_vetclinic_db  | Table_type |
++-------------------------+------------+
+| appointment             | BASE TABLE |
+| owner                   | BASE TABLE |
+| pet                     | BASE TABLE |
+| v_appointment_schedule  | VIEW       |
+| v_pet_owner_directory   | VIEW       |
+| v_veterinarian_workload | VIEW       |
+| vaccination_record      | BASE TABLE |
+| veterinarian            | BASE TABLE |
++-------------------------+------------+
+
+ERROR 1142 (42000) at line 1: SHOW VIEW command denied to user 'vetclinic_app'@'localhost' for table 'v_appointment_schedule'
+*************************** 1. row ***************************
+       Table: owner
+Create Table: CREATE TABLE `owner` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `first_name` varchar(50) NOT NULL,
+  `last_name` varchar(50) NOT NULL,
+  `phone_number` varchar(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `chk_owner_first_name` CHECK ((char_length(trim(`first_name`)) >= 1)),
+  CONSTRAINT `chk_owner_last_name` CHECK ((char_length(trim(`last_name`)) >= 1)),
+  CONSTRAINT `chk_owner_phone` CHECK ((char_length(trim(`phone_number`)) >= 7))
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+*************************** 1. row ***************************
+       Table: veterinarian
+Create Table: CREATE TABLE `veterinarian` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `first_name` varchar(50) NOT NULL,
+  `last_name` varchar(50) NOT NULL,
+  `specialization` varchar(100) NOT NULL,
+  `license_number` varchar(40) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_veterinarian_license` (`license_number`),
+  CONSTRAINT `chk_vet_first_name` CHECK ((char_length(trim(`first_name`)) >= 1)),
+  CONSTRAINT `chk_vet_last_name` CHECK ((char_length(trim(`last_name`)) >= 1))
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+*************************** 1. row ***************************
+       Table: pet
+Create Table: CREATE TABLE `pet` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `microchip_number` varchar(50) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `species` varchar(50) NOT NULL,
+  `breed` varchar(100) DEFAULT NULL,
+  `age` int DEFAULT NULL,
+  `owner_id` bigint DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pet_microchip` (`microchip_number`),
+  KEY `fk_pet_owner` (`owner_id`),
+  CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `chk_pet_age` CHECK (((`age` is null) or (`age` >= 0))),
+  CONSTRAINT `chk_pet_microchip` CHECK ((char_length(trim(`microchip_number`)) >= 3)),
+  CONSTRAINT `chk_pet_name` CHECK ((char_length(trim(`name`)) >= 1)),
+  CONSTRAINT `chk_pet_species` CHECK ((char_length(trim(`species`)) >= 1))
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+*************************** 1. row ***************************
+       Table: appointment
+Create Table: CREATE TABLE `appointment` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `pet_id` bigint NOT NULL,
+  `veterinarian_id` bigint NOT NULL,
+  `appointment_date` datetime(6) NOT NULL,
+  `reason_for_visit` varchar(255) NOT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'SCHEDULED',
+  `consultation_fee` decimal(10,2) NOT NULL DEFAULT '500.00',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pet_vet_datetime` (`pet_id`,`veterinarian_id`,`appointment_date`),
+  KEY `fk_appointment_veterinarian` (`veterinarian_id`),
+  CONSTRAINT `fk_appointment_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_appointment_veterinarian` FOREIGN KEY (`veterinarian_id`) REFERENCES `veterinarian` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `chk_appointment_fee` CHECK ((`consultation_fee` >= 0.00)),
+  CONSTRAINT `chk_appointment_status` CHECK ((`status` in (_cp850'SCHEDULED',_cp850'COMPLETED',_cp850'CANCELLED')))
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+*************************** 1. row ***************************
+       Table: vaccination_record
+Create Table: CREATE TABLE `vaccination_record` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `pet_id` bigint NOT NULL,
+  `vaccine_name` varchar(100) NOT NULL,
+  `vaccination_date` date NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pet_vaccine_date` (`pet_id`,`vaccine_name`,`vaccination_date`),
+  CONSTRAINT `fk_vaccination_pet` FOREIGN KEY (`pet_id`) REFERENCES `pet` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_vaccine_name` CHECK ((char_length(trim(`vaccine_name`)) >= 1))
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+

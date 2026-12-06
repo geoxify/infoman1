@@ -1,0 +1,55 @@
++--------------------+-----------+
+| tbl                | row_count |
++--------------------+-----------+
+| owner              |         4 |
+| veterinarian       |         3 |
+| pet                |         6 |
+| appointment        |         6 |
+| vaccination_record |         6 |
++--------------------+-----------+
++----+------------+-----------+--------------+
+| id | first_name | last_name | phone_number |
++----+------------+-----------+--------------+
+|  1 | Carlos     | Mendoza   | 09171234567  |
+|  2 | Maria      | Santos    | 09289876543  |
+|  3 | Geoff      | Carino    | 09185551234  |
+|  4 | Ana        | Reyes     | 09451122334  |
++----+------------+-----------+--------------+
++----+------------------+--------+---------+------------------+------+----------+
+| id | microchip_number | name   | species | breed            | age  | owner_id |
++----+------------------+--------+---------+------------------+------+----------+
+|  1 | MC-2026-001      | Bantay | Dog     | Aspin            |    4 |        1 |
+|  2 | MC-2026-002      | Luna   | Cat     | Siamese          |    2 |        2 |
+|  3 | MC-2026-003      | Milo   | Dog     | Golden Retriever |    7 |        3 |
+|  4 | MC-2026-004      | Coco   | Parrot  | African Grey     |    1 |        4 |
+|  5 | MC-2026-005      | Max    | Dog     | Beagle           |    3 |        1 |
+|  6 | MC-2026-006      | Bella  | Cat     | Persian          |    5 |        2 |
++----+------------------+--------+---------+------------------+------+----------+
++----------------+----------------------------+-----------+---------------------------------------+------------------+--------+------------------+----------+---------+----------+----------------+-------------+-----------------+--------------------+-----------------------------------+
+| appointment_id | appointment_date           | status    | reason_for_visit                      | consultation_fee | pet_id | microchip_number | pet_name | species | owner_id | owner_name     | owner_phone | veterinarian_id | veterinarian_name  | specialization                    |
++----------------+----------------------------+-----------+---------------------------------------+------------------+--------+------------------+----------+---------+----------+----------------+-------------+-----------------+--------------------+-----------------------------------+
+|              1 | 2026-10-15 09:00:00.000000 | COMPLETED | Annual Health Checkup & Deworming     |           500.00 |      1 | MC-2026-001      | Bantay   | Dog     |        1 | Carlos Mendoza | 09171234567 |               1 | Dr. Roberto Cruz   | General Practice & Surgery        |
+|              2 | 2026-10-20 14:30:00.000000 | COMPLETED | Limping left hind leg inspection      |           850.00 |      3 | MC-2026-003      | Milo     | Dog     |        3 | Geoff Carino   | 09185551234 |               2 | Dr. Elena Torres   | Canine & Feline Internal Medicine |
+|              3 | 2026-11-05 10:15:00.000000 | COMPLETED | Feather plucking evaluation           |           700.00 |      4 | MC-2026-004      | Coco     | Parrot  |        4 | Ana Reyes      | 09451122334 |               3 | Dr. Samuel Navarro | Avian & Exotic Animals            |
+|              4 | 2026-11-12 11:00:00.000000 | COMPLETED | Post-surgery suture removal follow-up |           450.00 |      5 | MC-2026-005      | Max      | Dog     |        1 | Carlos Mendoza | 09171234567 |               1 | Dr. Roberto Cruz   | General Practice & Surgery        |
+|              5 | 2026-12-10 16:00:00.000000 | SCHEDULED | Dental cleaning consultation          |           650.00 |      2 | MC-2026-002      | Luna     | Cat     |        2 | Maria Santos   | 09289876543 |               2 | Dr. Elena Torres   | Canine & Feline Internal Medicine |
+|              6 | 2026-12-14 13:30:00.000000 | SCHEDULED | Routine wellness screening            |           500.00 |      6 | MC-2026-006      | Bella    | Cat     |        2 | Maria Santos   | 09289876543 |               2 | Dr. Elena Torres   | Canine & Feline Internal Medicine |
++----------------+----------------------------+-----------+---------------------------------------+------------------+--------+------------------+----------+---------+----------+----------------+-------------+-----------------+--------------------+-----------------------------------+
++--------+------------------+----------+---------+------------------+------+----------+----------------+-------------+--------------------+-------------------------+--------------------+
+| pet_id | microchip_number | pet_name | species | breed            | age  | owner_id | owner_name     | owner_phone | total_appointments | total_consultation_fees | total_vaccinations |
++--------+------------------+----------+---------+------------------+------+----------+----------------+-------------+--------------------+-------------------------+--------------------+
+|      1 | MC-2026-001      | Bantay   | Dog     | Aspin            |    4 |        1 | Carlos Mendoza | 09171234567 |                  1 |                  500.00 |                  2 |
+|      2 | MC-2026-002      | Luna     | Cat     | Siamese          |    2 |        2 | Maria Santos   | 09289876543 |                  1 |                  650.00 |                  1 |
+|      3 | MC-2026-003      | Milo     | Dog     | Golden Retriever |    7 |        3 | Geoff Carino   | 09185551234 |                  1 |                  850.00 |                  1 |
+|      4 | MC-2026-004      | Coco     | Parrot  | African Grey     |    1 |        4 | Ana Reyes      | 09451122334 |                  1 |                  700.00 |                  0 |
+|      5 | MC-2026-005      | Max      | Dog     | Beagle           |    3 |        1 | Carlos Mendoza | 09171234567 |                  1 |                  450.00 |                  1 |
+|      6 | MC-2026-006      | Bella    | Cat     | Persian          |    5 |        2 | Maria Santos   | 09289876543 |                  1 |                  500.00 |                  1 |
++--------+------------------+----------+---------+------------------+------+----------+----------------+-------------+--------------------+-------------------------+--------------------+
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+| veterinarian_id | veterinarian_name  | specialization                    | license_number    | total_appointments | scheduled_count | total_fee_billed |
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+|               1 | Dr. Roberto Cruz   | General Practice & Surgery        | PRC-VET-2021-0104 |                  2 |               0 |           950.00 |
+|               2 | Dr. Elena Torres   | Canine & Feline Internal Medicine | PRC-VET-2022-0218 |                  3 |               2 |          2000.00 |
+|               3 | Dr. Samuel Navarro | Avian & Exotic Animals            | PRC-VET-2023-0355 |                  1 |               0 |           700.00 |
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+

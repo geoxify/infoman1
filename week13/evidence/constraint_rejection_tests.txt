@@ -1,0 +1,43 @@
++---------------------------------------------------------+
+ERROR 1062 (23000) at line 203: Duplicate entry 'MC-2026-001' for key 'pet.uk_pet_microchip'
+| test_case                                               |
++---------------------------------------------------------+
+| Test 1: Duplicate UNIQUE microchip_number (MC-2026-001) |
++---------------------------------------------------------+
++--------------------------------------------------------------------------+
+| test_case                                                                |
++--------------------------------------------------------------------------+
+| Test 2: Duplicate UNIQUE veterinarian license_number (PRC-VET-2021-0104) |
++--------------------------------------------------------------------------+
+ERROR 1062 (23000) at line 206: Duplicate entry 'PRC-VET-2021-0104' for key 'veterinarian.uk_veterinarian_license'
++------------------------------------------------------------+
+| test_case                                                  |
++------------------------------------------------------------+
+| Test 3: Invalid FOREIGN KEY owner_id (9999 does not exist) |
++------------------------------------------------------------+
+ERROR 1452 (23000) at line 209: Cannot add or update a child row: a foreign key constraint fails (`vetclinic_constraint_test`.`pet`, CONSTRAINT `fk_pet_owner` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE)
++----------------------------------------------+
+| test_case                                    |
++----------------------------------------------+
+ERROR 3819 (HY000) at line 212: Check constraint 'chk_pet_age' is violated.
+| Test 4: Violate CHECK chk_pet_age (age = -5) |
++----------------------------------------------+
++------------------------------------------------------------------------+
+| test_case                                                              |
++------------------------------------------------------------------------+
+| Test 5: Violate CHECK chk_appointment_fee (consultation_fee = -100.00) |
++------------------------------------------------------------------------+
+ERROR 3819 (HY000) at line 215: Check constraint 'chk_appointment_fee' is violated.
++-----------------------------------------------------------------+
+| test_case                                                       |
++-----------------------------------------------------------------+
+| Test 6: Violate CHECK chk_appointment_status (status = UNKNOWN) |
++-----------------------------------------------------------------+
+ERROR 3819 (HY000) at line 218: Check constraint 'chk_appointment_status' is violated.
++--------------------------------------+
+| test_case                            |
++--------------------------------------+
+| Test 7: Violate NOT NULL on pet.name |
++--------------------------------------+
+ERROR 1048 (23000) at line 221: Column 'name' cannot be null
+
