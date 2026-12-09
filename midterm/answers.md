@@ -389,44 +389,115 @@ Why is the `DELETE` targeted by primary key rather than by venue name?
 ## Task 4: Filtering, Functions & Aggregate Analytics
 
 ### Approach
-<!-- Explain how you chose filters, wildcards, and grouping columns -->
-
-
+To build the Week 7–8 analytical queries ([task4_analytics.sql](task4_analytics.sql)), I used explicit parentheses around the `OR` condition in Query 1 so `AND` binds the date window strictly to both alternative ticket criteria. In Query 2, I formatted organizer cards with `CONCAT()` and calculated elapsed days to `'2025-05-01'` with `DATEDIFF()`. In Query 3, I applied `LIKE '%City'` and `LIKE 'M%'` against `venues.venue_city`. Finally, in Query 4, I grouped `booking_sessions` by `ticket_category` and used `HAVING SUM(tickets_booked) >= 5` to filter post-aggregation totals.
 
 ### Query 1: Compound Logical Filtering with Precedence
 **SQL Query:**
 ```sql
+SELECT
+    b.booking_id,
+    bs.session_code,
+    b.booking_date,
+    bs.ticket_category,
+    bs.ticket_price,
+    bs.tickets_booked
+FROM bookings b
+INNER JOIN booking_sessions bs
+    ON b.booking_id = bs.booking_id
+WHERE b.booking_date BETWEEN '2025-04-10' AND '2025-04-20'
+  AND (bs.ticket_category = 'VIP' OR bs.ticket_price > 500.00)
+ORDER BY b.booking_date, b.booking_id, bs.session_code;
 ```
 **Output:**
-```
+```text
++------------+--------------+--------------+-----------------+--------------+----------------+
+| booking_id | session_code | booking_date | ticket_category | ticket_price | tickets_booked |
++------------+--------------+--------------+-----------------+--------------+----------------+
+|        101 | SESS-A1      | 2025-04-10   | Standard        |       550.00 |              4 |
+|        101 | SESS-A2      | 2025-04-10   | VIP             |      1320.00 |              2 |
+|        105 | SESS-D1      | 2025-04-20   | VIP             |      1650.00 |              1 |
++------------+--------------+--------------+-----------------+--------------+----------------+
 ```
 
 ### Query 2: Scalar String & Date Functions
 **SQL Query:**
 ```sql
+SELECT
+    b.booking_id,
+    e.event_title,
+    CONCAT(o.organizer_name, ' <', o.organizer_email, '>') AS contact_card,
+    b.booking_date,
+    DATEDIFF('2025-05-01', b.booking_date) AS days_elapsed_to_may_01
+FROM bookings b
+INNER JOIN events e
+    ON b.event_id = e.event_id
+INNER JOIN organizers o
+    ON e.organizer_id = o.organizer_id
+ORDER BY b.booking_id;
 ```
 **Output:**
-```
+```text
++------------+-----------------------------+-------------------------------------------------+--------------+------------------------+
+| booking_id | event_title                 | contact_card                                    | booking_date | days_elapsed_to_may_01 |
++------------+-----------------------------+-------------------------------------------------+--------------+------------------------+
+|        101 | Modern Web & DB Summit      | Tech Forward PH <info@techforward.ph>           | 2025-04-10   |                     21 |
+|        102 | Urban Ecology Seminar       | Green Earth Initiative <contact@greenearth.org> | 2025-04-12   |                     19 |
+|        103 | AI & Cloud Infrastructure   | Innovate Campus Lab <lead@innovatecampus.edu>   | 2025-04-15   |                     16 |
+|        104 | Community Climate Action    | Green Earth Initiative <contact@greenearth.org> | 2025-04-18   |                     13 |
+|        105 | Health Informatics 2025     | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-20   |                     11 |
+|        106 | Telemedicine Implementation | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-22   |                      9 |
++------------+-----------------------------+-------------------------------------------------+--------------+------------------------+
 ```
 
 ### Query 3: Pattern Matching with LIKE Wildcards
 **SQL Query:**
 ```sql
+SELECT
+    venue_code,
+    venue_name,
+    venue_city,
+    venue_capacity
+FROM venues
+WHERE venue_city LIKE '%City'
+   OR venue_city LIKE 'M%'
+ORDER BY venue_city, venue_code;
 ```
 **Output:**
-```
+```text
++------------+-------------------------+-------------+----------------+
+| venue_code | venue_name              | venue_city  | venue_capacity |
++------------+-------------------------+-------------+----------------+
+| V-BAY      | Bayview Convention Hall | Manila      |            150 |
+| V-CAMPUS   | University Amphitheater | Quezon City |            500 |
+| V-METRO    | Metro Tech Auditorium   | Quezon City |            300 |
++------------+-------------------------+-------------+----------------+
 ```
 
 ### Query 4: GROUP BY and HAVING Summary
 **SQL Query:**
 ```sql
+SELECT
+    ticket_category,
+    SUM(tickets_booked) AS total_tickets_booked,
+    SUM(tickets_booked * ticket_price) AS gross_revenue
+FROM booking_sessions
+GROUP BY ticket_category
+HAVING SUM(tickets_booked) >= 5
+ORDER BY gross_revenue DESC;
 ```
 **Output:**
-```
+```text
++-----------------+----------------------+---------------+
+| ticket_category | total_tickets_booked | gross_revenue |
++-----------------+----------------------+---------------+
+| Standard        |                   18 |       8960.00 |
+| Student         |                   10 |       2500.00 |
++-----------------+----------------------+---------------+
 ```
 
 ### Reflection
 Why does Query 4 filter with `HAVING` instead of `WHERE`?
+In SQL execution order, `WHERE` filters individual rows *before* `GROUP BY` forms groups and before aggregate functions (`SUM()`, `COUNT()`, `AVG()`) are computed, so `WHERE SUM(tickets_booked) >= 5` causes a syntax/semantic error. `HAVING` evaluates *after* `GROUP BY`, allowing us to filter aggregated category groups (`Standard` = 18 tickets, `Student` = 10 tickets, excluding `VIP` = 3 tickets).
 
 
 
