@@ -254,56 +254,133 @@ Which table in your schema needed a composite primary key, and why?
 ## Task 3: Data Migration & Safe DML Operations
 
 ### Approach
-<!-- Explain how you moved data from event_booking_flat into your 3NF tables without data loss, including how speaker names were split -->
-
-
+To migrate data from `event_booking_flat` into the 7 normalized 3NF tables without data loss ([task3_dml_operations.sql](task3_dml_operations.sql)), I inserted distinct parent entities first (`organizers`, `venues`), followed by `events`, `bookings`, and `booking_sessions`. To split the comma-separated `speaker_list` into atomic rows without hardcoding, I used `JSON_TABLE` with `TRIM()` to extract all 7 distinct speakers into `speakers` and then joined back to `booking_sessions` and `speakers` to populate all 11 links in `session_speakers`. Afterward, I added `'V-CAMPUS'` and followed the 4-step Safe Change Loop (preview rows -> confirm target count -> execute targeted DML -> verify results) for both the 10% price increase and the removal of `'V-TEMP'`.
 
 ### Code / Query Used
-<!-- Paste or summarize your migration INSERT statements and the V-CAMPUS insert (full script is in task3_dml_operations.sql) -->
+Full migration and DML script is saved in [`task3_dml_operations.sql`](task3_dml_operations.sql):
 
 ```sql
+INSERT INTO organizers (organizer_id, organizer_name, organizer_email)
+SELECT DISTINCT organizer_id, organizer_name, organizer_email
+FROM event_booking_flat ORDER BY organizer_id;
+
+INSERT INTO venues (venue_code, venue_name, venue_city, venue_capacity)
+SELECT DISTINCT venue_code, venue_name, venue_city, venue_capacity
+FROM event_booking_flat ORDER BY venue_code;
+
+INSERT INTO events (event_title, organizer_id, venue_code)
+SELECT event_title, organizer_id, venue_code
+FROM event_booking_flat
+GROUP BY event_title, organizer_id, venue_code
+ORDER BY MIN(booking_id);
+
+INSERT INTO bookings (booking_id, event_id, booking_date)
+SELECT DISTINCT f.booking_id, e.event_id, f.booking_date
+FROM event_booking_flat f
+INNER JOIN events e
+    ON f.event_title = e.event_title AND f.organizer_id = e.organizer_id AND f.venue_code = e.venue_code
+ORDER BY f.booking_id;
+
+INSERT INTO booking_sessions (booking_id, session_code, ticket_category, ticket_price, tickets_booked)
+SELECT booking_id, session_code, ticket_category, ticket_price, tickets_booked
+FROM event_booking_flat ORDER BY booking_id, session_code;
+
+INSERT INTO speakers (speaker_name)
+SELECT DISTINCT TRIM(jt.raw_speaker) AS speaker_name
+FROM event_booking_flat f
+CROSS JOIN JSON_TABLE(CONCAT('["', REPLACE(f.speaker_list, ',', '","'), '"]'), '$[*]' COLUMNS (raw_speaker VARCHAR(100) PATH '$')) jt
+WHERE f.speaker_list IS NOT NULL AND TRIM(jt.raw_speaker) <> ''
+ORDER BY speaker_name;
+
+INSERT INTO session_speakers (session_booking_id, speaker_id)
+SELECT DISTINCT bs.session_booking_id, s.speaker_id
+FROM event_booking_flat f
+INNER JOIN booking_sessions bs ON f.booking_id = bs.booking_id AND f.session_code = bs.session_code
+CROSS JOIN JSON_TABLE(CONCAT('["', REPLACE(f.speaker_list, ',', '","'), '"]'), '$[*]' COLUMNS (raw_speaker VARCHAR(100) PATH '$')) jt
+INNER JOIN speakers s ON TRIM(jt.raw_speaker) = s.speaker_name
+ORDER BY bs.session_booking_id, s.speaker_id;
+
+-- Add new venue V-CAMPUS
+INSERT INTO venues (venue_code, venue_name, venue_city, venue_capacity)
+VALUES ('V-CAMPUS', 'University Amphitheater', 'Quezon City', 500);
 ```
 
+Migrated row counts verified: `organizers=4`, `venues=3` (then `4` with `V-CAMPUS`), `events=6`, `bookings=6`, `booking_sessions=7`, `speakers=7`, `session_speakers=11`.
+
 ### Safe Change Loop: 10% Ticket Price Increase
-<!-- Document each of the 4 steps of the Safe Change Loop -->
 
 - **Step 1 (Preview Rows):**
   ```sql
+  SELECT session_booking_id, booking_id, session_code, ticket_category,
+         ticket_price AS current_price, ROUND(ticket_price * 1.10, 2) AS projected_price
+  FROM booking_sessions
+  WHERE ticket_price > 400.00
+  ORDER BY session_booking_id;
   ```
+  Previewed 4 rows: `(101, SESS-A1, Standard, 500.00 -> 550.00)`, `(101, SESS-A2, VIP, 1200.00 -> 1320.00)`, `(105, SESS-D1, VIP, 1500.00 -> 1650.00)`, `(106, SESS-D2, Standard, 600.00 -> 660.00)`.
 - **Step 2 (Confirm Target Count):**
-  
+  ```sql
+  SELECT COUNT(*) AS target_row_count FROM booking_sessions WHERE ticket_price > 400.00;
+  -- Output: target_row_count = 4
+  ```
 - **Step 3 (Execute UPDATE):**
   ```sql
+  UPDATE booking_sessions
+  SET ticket_price = ROUND(ticket_price * 1.10, 2)
+  WHERE ticket_price > 400.00;
   ```
 - **Step 4 (Verify Changes):**
   ```sql
+  SELECT session_booking_id, booking_id, session_code, ticket_category, ticket_price AS updated_price
+  FROM booking_sessions
+  ORDER BY session_booking_id;
   ```
+  Verified updated prices: `550.00`, `1320.00`, `350.00`, `250.00`, `350.00`, `1650.00`, `660.00`.
 
 ### Safe Change Loop: DELETE of `V-TEMP`
 - **Step 1 (Preview Rows):**
   ```sql
+  INSERT INTO venues (venue_code, venue_name, venue_city, venue_capacity)
+  VALUES ('V-TEMP', 'Temporary Pop-up Pavilion', 'Makati', 60);
+
+  SELECT venue_code, venue_name, venue_city, venue_capacity
+  FROM venues WHERE venue_code = 'V-TEMP';
+  -- Output: V-TEMP | Temporary Pop-up Pavilion | Makati | 60
   ```
 - **Step 2 (Confirm Target Count):**
-  
+  ```sql
+  SELECT COUNT(*) AS target_row_count FROM venues WHERE venue_code = 'V-TEMP';
+  -- Output: target_row_count = 1
+  ```
 - **Step 3 (Execute DELETE):**
   ```sql
+  DELETE FROM venues WHERE venue_code = 'V-TEMP';
   ```
 - **Step 4 (Verify Changes):**
   ```sql
+  SELECT venue_code, venue_name, venue_city, venue_capacity
+  FROM venues WHERE venue_code = 'V-TEMP';
+  -- Output: Empty set (0 rows)
+
+  SELECT venue_code, venue_name, venue_city, venue_capacity FROM venues ORDER BY venue_code;
+  -- Remaining 4 venues: V-BAY, V-CAMPUS, V-METRO, V-PARK
   ```
 
 ### Evidence: Constraint Protection Verification
-<!-- Show the query attempting to insert invalid data (negative ticket price) and the MySQL error response -->
 
 - **Invalid SQL Statement:**
   ```sql
+  INSERT INTO booking_sessions (booking_id, session_code, ticket_category, ticket_price, tickets_booked)
+  VALUES (101, 'SESS-ERR', 'Promo', -100.00, 1);
   ```
 - **MySQL Error Message Received:**
-  ```
+  ```text
+  ERROR 3819 (HY000) at line 1: Check constraint 'chk_booking_sessions_price' is violated.
   ```
 
 ### Reflection
 Why is the `DELETE` targeted by primary key rather than by venue name?
+`venue_name` is a non-unique descriptive attribute, so targeting a `DELETE` by `venue_name` risks deleting multiple venues that happen to share a name or failing silently on subtle casing/spacing differences. Targeting by the primary key (`venue_code = 'V-TEMP'`) guarantees exact single-row precision (`target_row_count = 1`) and prevents collateral data loss.
 
 
 
