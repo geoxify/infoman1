@@ -506,43 +506,138 @@ In SQL execution order, `WHERE` filters individual rows *before* `GROUP BY` form
 ## Task 5: Multi-Table Joins & Outer Join Diagnostics
 
 ### Approach
-<!-- Explain which tables you joined, in what order, and which keys you joined on -->
-
-
+To rebuild unified reports and diagnose unlinked venues ([task5_joins.sql](task5_joins.sql)), I joined `booking_sessions -> bookings -> events -> venues -> organizers` strictly via their primary/foreign key pairs (`booking_id`, `event_id`, `venue_code`, `organizer_id`) so no Cartesian fan-out occurs. For the unbooked-venue diagnostic, I started from `venues` as the preserved left table and used `LEFT JOIN` through `events` and `bookings` with `WHERE b.booking_id IS NULL`. Finally, I compared placing `bs.ticket_category = 'VIP'` in `WHERE` versus in the `LEFT JOIN ... ON` predicate.
 
 ### 1. Multi-Table INNER JOIN
 **SQL Query:**
 ```sql
+SELECT
+    b.booking_id,
+    bs.session_code,
+    e.event_title,
+    o.organizer_name,
+    v.venue_name,
+    bs.ticket_category,
+    bs.tickets_booked,
+    (bs.tickets_booked * bs.ticket_price) AS total_price
+FROM booking_sessions bs
+INNER JOIN bookings b
+    ON bs.booking_id = b.booking_id
+INNER JOIN events e
+    ON b.event_id = e.event_id
+INNER JOIN venues v
+    ON e.venue_code = v.venue_code
+INNER JOIN organizers o
+    ON e.organizer_id = o.organizer_id
+ORDER BY b.booking_id, bs.session_code;
 ```
 **Output:**
-```
+```text
++------------+--------------+-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
+| booking_id | session_code | event_title                 | organizer_name          | venue_name                   | ticket_category | tickets_booked | total_price |
++------------+--------------+-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
+|        101 | SESS-A1      | Modern Web & DB Summit      | Tech Forward PH         | Metro Tech Auditorium        | Standard        |              4 |     2200.00 |
+|        101 | SESS-A2      | Modern Web & DB Summit      | Tech Forward PH         | Metro Tech Auditorium        | VIP             |              2 |     2640.00 |
+|        102 | SESS-B1      | Urban Ecology Seminar       | Green Earth Initiative  | Bayview Convention Hall      | Standard        |              5 |     1750.00 |
+|        103 | SESS-A1      | AI & Cloud Infrastructure   | Innovate Campus Lab     | Metro Tech Auditorium        | Student         |             10 |     2500.00 |
+|        104 | SESS-C1      | Community Climate Action    | Green Earth Initiative  | Bayview Convention Hall      | Standard        |              3 |     1050.00 |
+|        105 | SESS-D1      | Health Informatics 2025     | Digital Health Alliance | Greenfield Innovation Center | VIP             |              1 |     1650.00 |
+|        106 | SESS-D2      | Telemedicine Implementation | Digital Health Alliance | Greenfield Innovation Center | Standard        |              6 |     3960.00 |
++------------+--------------+-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
 ```
 
 ### 2. Finding Unbooked Venues (LEFT JOIN ... IS NULL)
 **SQL Query:**
 ```sql
+SELECT
+    v.venue_code,
+    v.venue_name,
+    v.venue_city,
+    v.venue_capacity
+FROM venues v
+LEFT JOIN events e
+    ON v.venue_code = e.venue_code
+LEFT JOIN bookings b
+    ON e.event_id = b.event_id
+WHERE b.booking_id IS NULL
+ORDER BY v.venue_code;
 ```
 **Output:**
-```
+```text
++------------+-------------------------+-------------+----------------+
+| venue_code | venue_name              | venue_city  | venue_capacity |
++------------+-------------------------+-------------+----------------+
+| V-CAMPUS   | University Amphitheater | Quezon City |            500 |
++------------+-------------------------+-------------+----------------+
 ```
 
 ### 3. The "Silent Inner Join" Trap Comparison
 - **Version A (Flawed WHERE filter):**
   ```sql
+  SELECT
+      v.venue_code,
+      v.venue_name,
+      e.event_title,
+      b.booking_id,
+      bs.session_code,
+      bs.ticket_category,
+      bs.ticket_price
+  FROM venues v
+  LEFT JOIN events e ON v.venue_code = e.venue_code
+  LEFT JOIN bookings b ON e.event_id = b.event_id
+  LEFT JOIN booking_sessions bs ON b.booking_id = bs.booking_id
+  WHERE bs.ticket_category = 'VIP'
+  ORDER BY v.venue_code, b.booking_id, bs.session_code;
   ```
-  *Result / Behavior:*
+  *Result / Behavior:* Returns only **2 rows** (`V-METRO` booking `101/SESS-A2` and `V-PARK` booking `105/SESS-D1`). Unbooked venue `V-CAMPUS` and non-VIP venue `V-BAY` are silently eliminated.
+  ```text
+  +------------+------------------------------+-------------------------+------------+--------------+-----------------+--------------+
+  | venue_code | venue_name                   | event_title             | booking_id | session_code | ticket_category | ticket_price |
+  +------------+------------------------------+-------------------------+------------+--------------+-----------------+--------------+
+  | V-METRO    | Metro Tech Auditorium        | Modern Web & DB Summit  |        101 | SESS-A2      | VIP             |      1320.00 |
+  | V-PARK     | Greenfield Innovation Center | Health Informatics 2025 |        105 | SESS-D1      | VIP             |      1650.00 |
+  +------------+------------------------------+-------------------------+------------+--------------+-----------------+--------------+
+  ```
   
 - **Version B (Correct ON condition):**
   ```sql
+  SELECT
+      v.venue_code,
+      v.venue_name,
+      e.event_title,
+      b.booking_id,
+      bs.session_code,
+      bs.ticket_category,
+      bs.ticket_price
+  FROM venues v
+  LEFT JOIN events e ON v.venue_code = e.venue_code
+  LEFT JOIN bookings b ON e.event_id = b.event_id
+  LEFT JOIN booking_sessions bs
+      ON b.booking_id = bs.booking_id
+     AND bs.ticket_category = 'VIP'
+  ORDER BY v.venue_code, b.booking_id, bs.session_code;
   ```
-  *Result / Behavior:*
+  *Result / Behavior:* Returns **7 rows** covering all **4 venues** (`V-BAY`, `V-CAMPUS`, `V-METRO`, `V-PARK`), preserving `V-CAMPUS` and non-VIP bookings with `NULL` values in the VIP session columns.
+  ```text
+  +------------+------------------------------+-----------------------------+------------+--------------+-----------------+--------------+
+  | venue_code | venue_name                   | event_title                 | booking_id | session_code | ticket_category | ticket_price |
+  +------------+------------------------------+-----------------------------+------------+--------------+-----------------+--------------+
+  | V-BAY      | Bayview Convention Hall      | Urban Ecology Seminar       |        102 | NULL         | NULL            |         NULL |
+  | V-BAY      | Bayview Convention Hall      | Community Climate Action    |        104 | NULL         | NULL            |         NULL |
+  | V-CAMPUS   | University Amphitheater      | NULL                        |       NULL | NULL         | NULL            |         NULL |
+  | V-METRO    | Metro Tech Auditorium        | Modern Web & DB Summit      |        101 | SESS-A2      | VIP             |      1320.00 |
+  | V-METRO    | Metro Tech Auditorium        | AI & Cloud Infrastructure   |        103 | NULL         | NULL            |         NULL |
+  | V-PARK     | Greenfield Innovation Center | Health Informatics 2025     |        105 | SESS-D1      | VIP             |      1650.00 |
+  | V-PARK     | Greenfield Innovation Center | Telemedicine Implementation |        106 | NULL         | NULL            |         NULL |
+  +------------+------------------------------+-----------------------------+------------+--------------+-----------------+--------------+
+  ```
   
 - **Technical Explanation:**
-  <!-- Why does moving the filter from ON to WHERE strip preserved NULL rows in an outer join? -->
-  
+  In SQL evaluation order, `LEFT JOIN ... ON` runs first and preserves unmatched left-side rows by padding right-side columns (`bs.*`) with `NULL`. The `WHERE` clause executes *after* the join is materialized. In Version A, `WHERE bs.ticket_category = 'VIP'` evaluates `NULL = 'VIP'` for unbooked venues (`V-CAMPUS`) and non-VIP bookings (`V-BAY`), which yields SQL `UNKNOWN` (treated as false by `WHERE`), discarding those preserved rows and silently collapsing the outer join into an `INNER JOIN`. Placing `AND bs.ticket_category = 'VIP'` inside the `ON` clause filters *which right-table rows may match* during the join itself while still preserving every left-side venue row.
 
 ### Reflection
 Why is `= NULL` the wrong way to find unbooked venues, and what is the correct test?
+In SQL three-valued logic, `NULL` represents an unknown/missing value rather than a literal value, so any equality comparison `b.booking_id = NULL` evaluates to `UNKNOWN` (never `TRUE`), returning zero rows. The correct test is the `IS NULL` predicate (`WHERE b.booking_id IS NULL`), which specifically checks for the absence of a value.
 
 
 
