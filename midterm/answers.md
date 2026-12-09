@@ -82,24 +82,170 @@ Adding fixed columns such as `speaker_1`, `speaker_2`, `speaker_3` creates repea
 ## Task 2: DDL Implementation with Constraints
 
 ### Approach
-<!-- Explain your data type choices and constraint definitions (PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE, DEFAULT, CHECK) -->
-
-
+To implement the 3NF schema in `eventhub_midterm` ([task2_schema_ddl.sql](task2_schema_ddl.sql)), I created the 7 normalized tables in dependency order (parent entities `organizers`, `venues`, and `speakers` first, followed by `events`, `bookings`, `booking_sessions`, and the `session_speakers` junction table) using `InnoDB`:
+- **Data Types:** Used `INT` for numeric identifiers and quantities (`organizer_id`, `venue_capacity`, `event_id`, `booking_id`, `session_booking_id`, `tickets_booked`, `speaker_id`), `VARCHAR` with domain-appropriate lengths (`venue_code`, `session_code`, names, emails, cities, categories, status), `DATE` for `booking_date`, and exact fixed-point `DECIMAL(8,2)` for `ticket_price` to avoid floating-point rounding drift.
+- **Primary & Foreign Keys:** Enforced entity and referential integrity with `PRIMARY KEY` and named `FOREIGN KEY` constraints (`ON UPDATE CASCADE ON DELETE RESTRICT` on business entities, and `ON DELETE CASCADE` on `session_speakers -> booking_sessions`). `session_speakers` uses the composite primary key `(session_booking_id, speaker_id)` over two foreign keys.
+- **Guardrails:** Applied `NOT NULL` to all mandatory fields, `UNIQUE` on `organizers.organizer_email`, `speakers.speaker_name`, and `booking_sessions(booking_id, session_code)`, `DEFAULT 'CONFIRMED'` on `bookings.booking_status`, and `CHECK` constraints (`venue_capacity > 0`, `ticket_price >= 0.00`, `tickets_booked > 0`, and `booking_status IN ('CONFIRMED', 'PENDING', 'CANCELLED')`).
 
 ### Code / Query Used
-<!-- Paste or summarize your DDL (full script is in task2_schema_ddl.sql) -->
+Full DDL script is saved in [`task2_schema_ddl.sql`](task2_schema_ddl.sql):
 
 ```sql
+CREATE TABLE organizers (
+    organizer_id    INT           NOT NULL AUTO_INCREMENT,
+    organizer_name  VARCHAR(100)  NOT NULL,
+    organizer_email VARCHAR(100)  NOT NULL,
+    PRIMARY KEY (organizer_id),
+    CONSTRAINT uq_organizers_email UNIQUE (organizer_email)
+) ENGINE=InnoDB;
+
+CREATE TABLE venues (
+    venue_code     VARCHAR(20)   NOT NULL,
+    venue_name     VARCHAR(100)  NOT NULL,
+    venue_city     VARCHAR(50)   NOT NULL,
+    venue_capacity INT           NOT NULL,
+    PRIMARY KEY (venue_code),
+    CONSTRAINT chk_venues_capacity CHECK (venue_capacity > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE events (
+    event_id     INT           NOT NULL AUTO_INCREMENT,
+    event_title  VARCHAR(150)  NOT NULL,
+    organizer_id INT           NOT NULL,
+    venue_code   VARCHAR(20)   NOT NULL,
+    PRIMARY KEY (event_id),
+    CONSTRAINT fk_events_organizer FOREIGN KEY (organizer_id) REFERENCES organizers (organizer_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_events_venue FOREIGN KEY (venue_code) REFERENCES venues (venue_code) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE bookings (
+    booking_id     INT          NOT NULL,
+    event_id       INT          NOT NULL,
+    booking_date   DATE         NOT NULL,
+    booking_status VARCHAR(20)  NOT NULL DEFAULT 'CONFIRMED',
+    PRIMARY KEY (booking_id),
+    CONSTRAINT fk_bookings_event FOREIGN KEY (event_id) REFERENCES events (event_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT chk_bookings_status CHECK (booking_status IN ('CONFIRMED', 'PENDING', 'CANCELLED'))
+) ENGINE=InnoDB;
+
+CREATE TABLE booking_sessions (
+    session_booking_id INT           NOT NULL AUTO_INCREMENT,
+    booking_id         INT           NOT NULL,
+    session_code       VARCHAR(20)   NOT NULL,
+    ticket_category    VARCHAR(50)   NOT NULL,
+    ticket_price       DECIMAL(8,2)  NOT NULL,
+    tickets_booked     INT           NOT NULL,
+    PRIMARY KEY (session_booking_id),
+    CONSTRAINT uq_booking_session UNIQUE (booking_id, session_code),
+    CONSTRAINT fk_booking_sessions_booking FOREIGN KEY (booking_id) REFERENCES bookings (booking_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT chk_booking_sessions_price CHECK (ticket_price >= 0.00),
+    CONSTRAINT chk_booking_sessions_tickets CHECK (tickets_booked > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE speakers (
+    speaker_id   INT           NOT NULL AUTO_INCREMENT,
+    speaker_name VARCHAR(100)  NOT NULL,
+    PRIMARY KEY (speaker_id),
+    CONSTRAINT uq_speakers_name UNIQUE (speaker_name)
+) ENGINE=InnoDB;
+
+CREATE TABLE session_speakers (
+    session_booking_id INT NOT NULL,
+    speaker_id         INT NOT NULL,
+    PRIMARY KEY (session_booking_id, speaker_id),
+    CONSTRAINT fk_session_speakers_session FOREIGN KEY (session_booking_id) REFERENCES booking_sessions (session_booking_id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_session_speakers_speaker FOREIGN KEY (speaker_id) REFERENCES speakers (speaker_id) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
 ```
 
 ### Evidence: Table Verification (SHOW TABLES / DESCRIBE)
-<!-- Paste the verification output of your tables -->
+Executed `task2_schema_ddl.sql` against MySQL Community Server `26.7.0`:
 
-```sql
+```text
++----------------------------+
+| Tables_in_eventhub_midterm |
++----------------------------+
+| booking_sessions           |
+| bookings                   |
+| event_booking_flat         |
+| events                     |
+| organizers                 |
+| session_speakers           |
+| speakers                   |
+| venues                     |
++----------------------------+
+
+-- DESCRIBE organizers;
++-----------------+--------------+------+-----+---------+----------------+
+| Field           | Type         | Null | Key | Default | Extra          |
++-----------------+--------------+------+-----+---------+----------------+
+| organizer_id    | int          | NO   | PRI | NULL    | auto_increment |
+| organizer_name  | varchar(100) | NO   |     | NULL    |                |
+| organizer_email | varchar(100) | NO   | UNI | NULL    |                |
++-----------------+--------------+------+-----+---------+----------------+
+
+-- DESCRIBE venues;
++----------------+--------------+------+-----+---------+-------+
+| Field          | Type         | Null | Key | Default | Extra |
++----------------+--------------+------+-----+---------+-------+
+| venue_code     | varchar(20)  | NO   | PRI | NULL    |       |
+| venue_name     | varchar(100) | NO   |     | NULL    |       |
+| venue_city     | varchar(50)  | NO   |     | NULL    |       |
+| venue_capacity | int          | NO   |     | NULL    |       |
++----------------+--------------+------+-----+---------+-------+
+
+-- DESCRIBE events;
++--------------+--------------+------+-----+---------+----------------+
+| Field        | Type         | Null | Key | Default | Extra          |
++--------------+--------------+------+-----+---------+----------------+
+| event_id     | int          | NO   | PRI | NULL    | auto_increment |
+| event_title  | varchar(150) | NO   |     | NULL    |                |
+| organizer_id | int          | NO   | MUL | NULL    |                |
+| venue_code   | varchar(20)  | NO   | MUL | NULL    |                |
++--------------+--------------+------+-----+---------+----------------+
+
+-- DESCRIBE bookings;
++----------------+-------------+------+-----+-----------+-------+
+| Field          | Type        | Null | Key | Default   | Extra |
++----------------+-------------+------+-----+-----------+-------+
+| booking_id     | int         | NO   | PRI | NULL      |       |
+| event_id       | int         | NO   | MUL | NULL      |       |
+| booking_date   | date        | NO   |     | NULL      |       |
+| booking_status | varchar(20) | NO   |     | CONFIRMED |       |
++----------------+-------------+------+-----+-----------+-------+
+
+-- DESCRIBE booking_sessions;
++--------------------+--------------+------+-----+---------+----------------+
+| Field              | Type         | Null | Key | Default | Extra          |
++--------------------+--------------+------+-----+---------+----------------+
+| session_booking_id | int          | NO   | PRI | NULL    | auto_increment |
+| booking_id         | int          | NO   | MUL | NULL    |                |
+| session_code       | varchar(20)  | NO   |     | NULL    |                |
+| ticket_category    | varchar(50)  | NO   |     | NULL    |                |
+| ticket_price       | decimal(8,2) | NO   |     | NULL    |                |
+| tickets_booked     | int          | NO   |     | NULL    |                |
++--------------------+--------------+------+-----+---------+----------------+
+
+-- DESCRIBE speakers;
++--------------+--------------+------+-----+---------+----------------+
+| Field        | Type         | Null | Key | Default | Extra          |
++--------------+--------------+------+-----+---------+----------------+
+| speaker_id   | int          | NO   | PRI | NULL    | auto_increment |
+| speaker_name | varchar(100) | NO   | UNI | NULL    |                |
++--------------+--------------+------+-----+---------+----------------+
+
+-- DESCRIBE session_speakers;
++--------------------+------+------+-----+---------+-------+
+| Field              | Type | Null | Key | Default | Extra |
++--------------------+------+------+-----+---------+-------+
+| session_booking_id | int  | NO   | PRI | NULL    |       |
+| speaker_id         | int  | NO   | PRI | NULL    |       |
++--------------------+------+------+-----+---------+-------+
 ```
 
 ### Reflection
 Which table in your schema needed a composite primary key, and why?
+`session_speakers` needed a composite primary key `(session_booking_id, speaker_id)` because it is the junction table resolving the many-to-many relationship between `booking_sessions` and `speakers`. Neither `session_booking_id` alone (a session can host multiple speakers) nor `speaker_id` alone (a speaker can present in multiple sessions) uniquely identifies a row, whereas their combined pair guarantees uniqueness and prevents assigning the same speaker twice to the same session booking.
 
 
 
