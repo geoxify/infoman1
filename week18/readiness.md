@@ -38,7 +38,7 @@
 | `infoman1/week18/` folder created on `main` without modifying `week13`–`week17` | `[x]` Verified |
 | `release/` SQL bundle complete (`schema.sql`, `auth_schema.sql`, `seed.sql`, `views.sql`, sanitized `access_control.sql`, `backup_restore_setup.sql`, `backup_sanitized.sql`, `transactions_and_savepoint.sql`, `verification.sql`, `test_schema_sync.sql`, `env.example`, `README_EXECUTION_ORDER.md`) | `[x]` Verified |
 | `submission.md`, `lecture.md`, `setup.md`, `test_matrix.md`, `evidence/`, `readiness.md` present | `[x]` Verified (`DB-T01`–`DB-T16` captured in `evidence/`) |
-| Cross-referenced `webdev2` branch `finals` (`https://github.com/geoxify/webdev2/tree/finals`) accessible | `[ ]` Verify after `git push -u origin finals` and `git push` on `infoman1` |
+| Cross-referenced `webdev2` branch `finals` (`https://github.com/geoxify/webdev2/tree/finals`) accessible | `[x]` Verified (`finals` and `main` pushed to `origin`) |
 | Zero plaintext passwords or private user data committed | `[x]` Verified (sanitized templates and redacted `backup_sanitized.sql` only) |
 
 ---
