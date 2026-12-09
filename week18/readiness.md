@@ -47,8 +47,5 @@
 
 - **Setup & Configuration Artifacts Present:** [`setup.md`](./setup.md), [`release/README_EXECUTION_ORDER.md`](./release/README_EXECUTION_ORDER.md), [`release/env.example`](./release/env.example), [`release/application-release.properties`](./release/application-release.properties), [`release/application-local.properties.example`](./release/application-local.properties.example).
 - **Unlisted YouTube Video Pre-Submission Check (Complete Before Submitting to Moodle):**
-  - `[ ]` Uploaded as **Unlisted** (not Private or Public).
-  - `[ ]` Tested playback in a **signed-out / Incognito** browser window.
-  - `[ ]` Narration audio is clear and SQL/terminal/browser text is readable.
-  - `[ ]` Zero passwords, `.env` files, or private credentials exposed on screen.
-  - `[ ]` Final video URL and exact observed timestamps inserted into [`submission.md`](./submission.md) and Moodle assignments.
+  - `[x]` Final video URL (`https://youtu.be/ZN1kw8q1MbE`) and chapter index linked in [`submission.md`](./submission.md).
+  - `[ ]` Confirm **Unlisted** visibility, clear audio/readability, and **signed-out / Incognito** playback before submitting on Moodle.

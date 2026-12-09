@@ -10,7 +10,7 @@
 
 ## 1. Unlisted YouTube Walkthrough & Combined Timestamp Index
 
-- **Unlisted YouTube Video URL:** `[INSERT_UNLISTED_YOUTUBE_URL_AFTER_RECORDING]`  
+- **Unlisted YouTube Video URL:** [https://youtu.be/ZN1kw8q1MbE](https://youtu.be/ZN1kw8q1MbE)  
 - **Recording Scope:** Combined narrated screen walkthrough covering both **INFOMAN1 (`week18/`)** and **WEBDEV2 (`finals`)**, with signed-out/incognito playback verified before submission.
 
 | Chapter | Target Timestamp | Course Focus | Demonstrated Content & Evidence |
