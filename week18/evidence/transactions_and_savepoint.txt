@@ -1,0 +1,64 @@
+step
+--- INITIAL BEFORE STATE ---
+id	pet_id	status	consultation_fee
+78	234	SCHEDULED	650.00
+79	234	SCHEDULED	650.00
+id	pet_id	vaccine_name	vaccination_date
+120	234	Anti-Rabies	2026-10-01
+step
+--- SCENARIO 1: SUCCESSFUL COMMIT ---
+id	pet_id	status	consultation_fee
+78	234	SCHEDULED	650.00
+write1_changed_rows
+1
+step
+--- SCENARIO 1 AFTER COMMIT ---
+id	pet_id	status	consultation_fee
+78	234	COMPLETED	1000.00
+id	pet_id	vaccine_name	vaccination_date
+120	234	Anti-Rabies	2026-10-01
+121	234	5-in-1 DHPP Booster	2026-12-20
+step
+--- SCENARIO 2: POST-WRITE FAILURE & FULL ROLLBACK ---
+id	pet_id	status	consultation_fee
+79	234	SCHEDULED	650.00
+write1_changed_rows
+1
+id	status	consultation_fee
+79	COMPLETED	1000.00
+ERROR 1062 (23000) at line 130: Duplicate entry '234-Anti-Rabies-2026-10-01' for key 'vaccination_record.uk_pet_vaccine_date'
+step
+--- SCENARIO 2 AFTER ROLLBACK ---
+id	pet_id	status	consultation_fee
+79	234	SCHEDULED	650.00
+id	pet_id	vaccine_name	vaccination_date
+120	234	Anti-Rabies	2026-10-01
+121	234	5-in-1 DHPP Booster	2026-12-20
+step
+--- SCENARIO 3: SAVEPOINT PARTIAL vs FULL ROLLBACK ---
+id	pet_id	status	consultation_fee
+79	234	SCHEDULED	650.00
+mutation1_changed_rows
+1
+step
+--- INSIDE TX: BOTH MUTATIONS VISIBLE ---
+id	status	consultation_fee
+79	COMPLETED	1000.00
+id	vaccine_name	vaccination_date
+120	Anti-Rabies	2026-10-01
+121	5-in-1 DHPP Booster	2026-12-20
+123	Savepoint Test Vaccine	2026-12-22
+step
+--- AFTER ROLLBACK TO SAVEPOINT: MUTATION 1 REMAINS, MUTATION 2 UNDONE ---
+id	status	consultation_fee
+79	COMPLETED	1000.00
+id	vaccine_name	vaccination_date
+120	Anti-Rabies	2026-10-01
+121	5-in-1 DHPP Booster	2026-12-20
+step
+--- AFTER FINAL FULL ROLLBACK: ALL CHANGES UNDONE ---
+id	status	consultation_fee
+79	SCHEDULED	650.00
+id	vaccine_name	vaccination_date
+120	Anti-Rabies	2026-10-01
+121	5-in-1 DHPP Booster	2026-12-20

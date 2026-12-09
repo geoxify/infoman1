@@ -1,0 +1,80 @@
+=== 1. GRANTS INSPECTION (AS ADMIN) ===
++----------------------------------------------------------------------------------------------------+
+| Grants for vetclinic_app@localhost                                                                 |
++----------------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_app`@`localhost`                                                  |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_clean_check`.* TO `vetclinic_app`@`localhost`   |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_db`.* TO `vetclinic_app`@`localhost`            |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_priv_test`.* TO `vetclinic_app`@`localhost`     |
+| GRANT SELECT, INSERT, UPDATE, DELETE ON `vetclinic_restore_check`.* TO `vetclinic_app`@`localhost` |
+| GRANT ALL PRIVILEGES ON `vetclinic_test`.* TO `vetclinic_app`@`localhost`                          |
++----------------------------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_appointment_schedule` TO `vetclinic_report`@`localhost`  |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
++-------------------------+----------------------------+
+| SCHEMA_NAME             | DEFAULT_CHARACTER_SET_NAME |
++-------------------------+----------------------------+
+| vetclinic_db            | utf8mb4                    |
+| vetclinic_priv_test     | utf8mb4                    |
+| vetclinic_restore_check | utf8mb4                    |
+| vetclinic_clean_check   | utf8mb4                    |
++-------------------------+----------------------------+
+
+=== 2. RUNTIME IDENTITY (vetclinic_app) ALLOWED DML + DENIED DDL ===
++-------------------------+
+| current_session         |
++-------------------------+
+| vetclinic_app@localhost |
++-------------------------+
++-------------------+
+| vetclinic_db_pets |
++-------------------+
+|                 6 |
++-------------------+
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'w18_ddl_probe'
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'vetclinic_app'@'localhost' for table 'w18_ddl_probe'
+
+=== 3. REPORT IDENTITY (vetclinic_report) VIEW-ONLY + DENIED BASE TABLE & UPDATE ===
++----------------------------+
+| current_session            |
++----------------------------+
+| vetclinic_report@localhost |
++----------------------------+
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+| veterinarian_id | veterinarian_name  | specialization                    | license_number    | total_appointments | scheduled_count | total_fee_billed |
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+|               1 | Dr. Roberto Cruz   | General Practice & Surgery        | PRC-VET-2021-0104 |                  2 |               0 |           950.00 |
+|               2 | Dr. Elena Torres   | Canine & Feline Internal Medicine | PRC-VET-2022-0218 |                  3 |               2 |          2000.00 |
+|               3 | Dr. Samuel Navarro | Avian & Exotic Animals            | PRC-VET-2023-0355 |                  1 |               0 |           700.00 |
++-----------------+--------------------+-----------------------------------+-------------------+--------------------+-----------------+------------------+
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'vetclinic_report'@'localhost' for table 'owner'
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'vetclinic_report'@'localhost' for table 'v_appointment_schedule'
+
+=== 4. REVOKE & RESTORE CYCLE ON v_appointment_schedule ===
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'vetclinic_report'@'localhost' for table 'v_appointment_schedule'
++--------------------------------------------------------------------------------------------+
+| Grants for vetclinic_report@localhost                                                      |
++--------------------------------------------------------------------------------------------+
+| GRANT USAGE ON *.* TO `vetclinic_report`@`localhost`                                       |
+| GRANT SELECT ON `vetclinic_db`.`v_appointment_schedule` TO `vetclinic_report`@`localhost`  |
+| GRANT SELECT ON `vetclinic_db`.`v_pet_owner_directory` TO `vetclinic_report`@`localhost`   |
+| GRANT SELECT ON `vetclinic_db`.`v_veterinarian_workload` TO `vetclinic_report`@`localhost` |
++--------------------------------------------------------------------------------------------+
++-----------------------------+
+| schedule_rows_after_restore |
++-----------------------------+
+|                           6 |
++-----------------------------+

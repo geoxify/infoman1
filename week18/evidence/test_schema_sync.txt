@@ -1,0 +1,13 @@
+TABLE_NAME	CONSTRAINT_NAME	CONSTRAINT_TYPE
+appointment	chk_appointment_fee	CHECK
+appointment	chk_appointment_status	CHECK
+owner	chk_owner_first_name	CHECK
+owner	chk_owner_last_name	CHECK
+owner	chk_owner_phone	CHECK
+pet	chk_pet_age	CHECK
+pet	chk_pet_microchip	CHECK
+pet	chk_pet_name	CHECK
+pet	chk_pet_species	CHECK
+vaccination_record	chk_vaccine_name	CHECK
+veterinarian	chk_vet_first_name	CHECK
+veterinarian	chk_vet_last_name	CHECK

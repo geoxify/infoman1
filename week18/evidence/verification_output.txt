@@ -1,0 +1,69 @@
+step
+=== SECTION A: CRUD & FIXTURE SETUP ===
+step
+--- DB-T02: Detail Read ---
+id	microchip_number	name	species	age	owner_name
+231	MC-W16-SQL-01	W16_Mochi	Cat	2	F4_Alice DelaCruz
+step
+--- DB-T03: After Valid Update (Expected age=3, breed=Domestic Calico) ---
+id	name	breed	age
+231	W16_Mochi	Domestic Calico	3
+step
+--- DB-T04: After Valid Delete (Expected 0 rows for MC-W16-SQL-02 & 09991616002) ---
+remaining_temp_pets
+0
+remaining_temp_owners
+0
+step
+=== SECTION B: DELIBERATE CONSTRAINT REJECTION TESTS ===
+ERROR 3819 (HY000) at line 91: Check constraint 'chk_pet_age' is violated.
+ERROR 3819 (HY000) at line 95: Check constraint 'chk_pet_microchip' is violated.
+ERROR 3819 (HY000) at line 99: Check constraint 'chk_appointment_status' is violated.
+ERROR 1062 (23000) at line 103: Duplicate entry 'MC-W16-SQL-01' for key 'pet.UKk92of6wx70ej50626uc0vvdm7'
+ERROR 1452 (23000) at line 107: Cannot add or update a child row: a foreign key constraint fails (`vetclinic_test`.`pet`, CONSTRAINT `FK7qfti9yba86tgfe9oobeqxfxg` FOREIGN KEY (`owner_id`) REFERENCES `owner` (`id`))
+step
+--- DB-T13: Missing Record / Empty Result Set (Expected 0 rows) ---
+step
+=== SECTION C: VIEW REPORT VERIFICATION (HAND-CALCULATED VS ACTUAL) ===
+veterinarian_id	veterinarian_name	license_number	total_appointments	scheduled_count	total_fee_billed
+60	Dr. F4_Busy Santos	PRC-W16-SQL-01	3	1	1000.00
+61	Dr. F4_Zero Idle	PRC-W16-SQL-02	0	0	0.00
+vet_id	license_number	wrong_count_star_with_zero_rows	correct_count_child_id	scheduled_in_on_or_case
+60	PRC-W16-SQL-01	2	2	1
+61	PRC-W16-SQL-02	1	0	0
+step
+=== SECTION D: ATOMIC TRANSACTION COMMIT & POST-WRITE ROLLBACK ===
+id	status	consultation_fee
+77	SCHEDULED	500.00
+vax_before_rollback
+1
+write1_rows_updated
+1
+id	status	fee_inside_uncommitted_tx
+77	COMPLETED	850.00
+ERROR 1062 (23000) at line 164: Duplicate entry '231-FVRCP Core-2026-10-01' for key 'vaccination_record.uk_pet_vaccine_date'
+step
+--- DB-T10 AFTER ROLLBACK (Expected status=SCHEDULED, fee=500.00, vax=1) ---
+id	status	consultation_fee
+77	SCHEDULED	500.00
+vax_after_rollback
+1
+step
+--- DB-T09 AFTER COMMIT (Expected status=COMPLETED, fee=850.00, vax=2) ---
+id	status	consultation_fee
+77	COMPLETED	850.00
+id	vaccine_name	vaccination_date
+117	FVRCP Core	2026-10-01
+119	Anti-Rabies Booster	2026-12-22
+step
+=== SECTION E: EXPLAIN QUERY PLAN & INDEX DIAGNOSTIC ===
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+appointment	0	PRIMARY	1	id	A	5	NULL	NULL		BTREE			YES	NULL
+appointment	0	uk_pet_vet_datetime	1	pet_id	A	2	NULL	NULL		BTREE			YES	NULL
+appointment	0	uk_pet_vet_datetime	2	veterinarian_id	A	2	NULL	NULL		BTREE			YES	NULL
+appointment	0	uk_pet_vet_datetime	3	appointment_date	A	5	NULL	NULL		BTREE			YES	NULL
+appointment	1	FKncjuaf6od1tnu16glvyctox3h	1	veterinarian_id	A	2	NULL	NULL		BTREE			YES	NULL
+EXPLAIN
+-> Nested loop inner join  (cost=1.01 rows=3)\n    -> Sort: a.appointment_date  (cost=0.56 rows=3)\n        -> Filter: (a.`status` = 'SCHEDULED')  (cost=0.56 rows=3)\n            -> Index lookup on a using FKncjuaf6od1tnu16glvyctox3h (veterinarian_id = (@w16_vet_busy))  (cost=0.56 rows=3)\n    -> Single-row index lookup on p using PRIMARY (id = a.pet_id)  (cost=0.417 rows=1)\n
+EXPLAIN
+-> Nested loop inner join  (cost=1.01 rows=3)\n    -> Sort: a.appointment_date  (cost=0.56 rows=3)\n        -> Filter: (a.`status` = 'SCHEDULED')  (cost=0.56 rows=3)\n            -> Index lookup on a using FKncjuaf6od1tnu16glvyctox3h (veterinarian_id = (@w16_vet_busy))  (cost=0.56 rows=3)\n    -> Single-row index lookup on p using PRIMARY (id = a.pet_id)  (cost=0.417 rows=1)\n
