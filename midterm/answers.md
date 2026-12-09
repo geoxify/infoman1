@@ -646,36 +646,103 @@ In SQL three-valued logic, `NULL` represents an unknown/missing value rather tha
 ## Task 6: Schema Evolution & Cross-Week Synthesis
 
 ### Approach
-<!-- Explain how you added venue_status and why you chose the CHECK values -->
-
-
+To evolve the `venues` table without invalidating existing rows ([task6_synthesis.sql](task6_synthesis.sql)), I added `venue_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'` via `ALTER TABLE` along with the named `CHECK` constraint `chk_venues_status` restricting values to `'ACTIVE'`, `'RENOVATION'`, or `'INACTIVE'`. I chose `'ACTIVE'` as the default because all existing operational venues (`V-BAY`, `V-CAMPUS`, `V-METRO`, `V-PARK`) were actively hosting or available for events prior to marking `'V-PARK'` under renovation. After verifying that `'CLOSED'` is rejected with `ERROR 3819`, I combined Weeks 7–9 skills into the final synthesis query joining `venues -> events -> bookings -> booking_sessions`.
 
 ### 1. ALTER TABLE Statement & Status Constraint
 ```sql
+ALTER TABLE venues
+    ADD COLUMN venue_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    ADD CONSTRAINT chk_venues_status
+        CHECK (venue_status IN ('ACTIVE', 'RENOVATION', 'INACTIVE'));
+
+DESCRIBE venues;
+```
+Verification output:
+```text
++----------------+--------------+------+-----+---------+-------+
+| Field          | Type         | Null | Key | Default | Extra |
++----------------+--------------+------+-----+---------+-------+
+| venue_code     | varchar(20)  | NO   | PRI | NULL    |       |
+| venue_name     | varchar(100) | NO   |     | NULL    |       |
+| venue_city     | varchar(50)  | NO   |     | NULL    |       |
+| venue_capacity | int          | NO   |     | NULL    |       |
+| venue_status   | varchar(20)  | NO   |     | ACTIVE  |       |
++----------------+--------------+------+-----+---------+-------+
 ```
 
 ### 2. Targeted Primary-Key UPDATE
 ```sql
+SELECT venue_code, venue_name, venue_status
+FROM venues
+WHERE venue_code = 'V-PARK';
+
+UPDATE venues
+SET venue_status = 'RENOVATION'
+WHERE venue_code = 'V-PARK';
+
+SELECT venue_code, venue_name, venue_city, venue_capacity, venue_status
+FROM venues
+ORDER BY venue_code;
+```
+Verification output:
+```text
++------------+------------------------------+-------------+----------------+--------------+
+| venue_code | venue_name                   | venue_city  | venue_capacity | venue_status |
++------------+------------------------------+-------------+----------------+--------------+
+| V-BAY      | Bayview Convention Hall      | Manila      |            150 | ACTIVE       |
+| V-CAMPUS   | University Amphitheater      | Quezon City |            500 | ACTIVE       |
+| V-METRO    | Metro Tech Auditorium        | Quezon City |            300 | ACTIVE       |
+| V-PARK     | Greenfield Innovation Center | Pasig       |             80 | RENOVATION   |
++------------+------------------------------+-------------+----------------+--------------+
 ```
 
 ### 3. Constraint Test (invalid status)
 - **Invalid SQL Statement:**
   ```sql
+  UPDATE venues
+  SET venue_status = 'CLOSED'
+  WHERE venue_code = 'V-METRO';
   ```
 - **MySQL Error Message Received:**
-  ```
+  ```text
+  ERROR 3819 (HY000) at line 1: Check constraint 'chk_venues_status' is violated.
   ```
 
 ### 4. Integrated Synthesis Report Query
 **SQL Query:**
 ```sql
+SELECT
+    v.venue_name,
+    v.venue_city,
+    COUNT(bs.session_booking_id) AS total_bookings,
+    SUM(bs.tickets_booked) AS total_attendees,
+    ROUND(AVG(bs.ticket_price), 2) AS avg_ticket_price,
+    SUM(bs.tickets_booked * bs.ticket_price) AS total_revenue
+FROM venues v
+INNER JOIN events e
+    ON v.venue_code = e.venue_code
+INNER JOIN bookings b
+    ON e.event_id = b.event_id
+INNER JOIN booking_sessions bs
+    ON b.booking_id = bs.booking_id
+WHERE v.venue_status = 'ACTIVE'
+GROUP BY v.venue_name, v.venue_city
+HAVING AVG(bs.ticket_price) > 300.00
+ORDER BY total_revenue DESC;
 ```
 **Output:**
-```
+```text
++-------------------------+-------------+----------------+-----------------+------------------+---------------+
+| venue_name              | venue_city  | total_bookings | total_attendees | avg_ticket_price | total_revenue |
++-------------------------+-------------+----------------+-----------------+------------------+---------------+
+| Metro Tech Auditorium   | Quezon City |              3 |              16 |           706.67 |       7340.00 |
+| Bayview Convention Hall | Manila      |              2 |               8 |           350.00 |       2800.00 |
++-------------------------+-------------+----------------+-----------------+------------------+---------------+
 ```
 
 ### Reflection
 Why does adding `NOT NULL DEFAULT 'ACTIVE'` succeed on a table that already holds rows?
+When adding a `NOT NULL` column to a populated table, MySQL must supply a non-null value for every pre-existing row. Because `DEFAULT 'ACTIVE'` is specified, MySQL automatically backfills `'ACTIVE'` into `venue_status` for all 4 existing rows (`V-BAY`, `V-CAMPUS`, `V-METRO`, `V-PARK`), satisfying both `NOT NULL` and `chk_venues_status` without failing on missing values.
 
 
 
