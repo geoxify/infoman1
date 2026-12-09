@@ -751,23 +751,23 @@ When adding a `NOT NULL` column to a populated table, MySQL must supply a non-nu
 ## Task 7: Self-Review & Reflection
 
 ### Self-Audit Checklist
-- [ ] All three anomalies (update, insert, delete) clearly explained with examples
-- [ ] Schema systematically normalized from flat table $\rightarrow$ 1NF $\rightarrow$ 2NF $\rightarrow$ 3NF
-- [ ] Speakers modeled with a junction table
-- [ ] All primary keys underlined and foreign keys marked in schema notation
-- [ ] DDL created with `NOT NULL`, `UNIQUE`, `DEFAULT`, and `CHECK` constraints
-- [ ] 4-step Safe Change Loop followed for the `UPDATE` and the `DELETE`
-- [ ] Invalid insert correctly triggered and documented MySQL constraint error
-- [ ] Query 1 properly uses parentheses for `AND` / `OR` operator precedence
-- [ ] Query 4 properly uses `HAVING` instead of `WHERE` for aggregate filter
-- [ ] Outer join missing-record query uses `IS NULL` check
-- [ ] Silent inner join trap clearly explained with both query variations
-- [ ] `ALTER TABLE` successfully executed and invalid status rejected
-- [ ] Integrated synthesis report combines joins, aggregation, grouping, and ordering
+- [x] All three anomalies (update, insert, delete) clearly explained with examples
+- [x] Schema systematically normalized from flat table $\rightarrow$ 1NF $\rightarrow$ 2NF $\rightarrow$ 3NF
+- [x] Speakers modeled with a junction table
+- [x] All primary keys underlined and foreign keys marked in schema notation
+- [x] DDL created with `NOT NULL`, `UNIQUE`, `DEFAULT`, and `CHECK` constraints
+- [x] 4-step Safe Change Loop followed for the `UPDATE` and the `DELETE`
+- [x] Invalid insert correctly triggered and documented MySQL constraint error
+- [x] Query 1 properly uses parentheses for `AND` / `OR` operator precedence
+- [x] Query 4 properly uses `HAVING` instead of `WHERE` for aggregate filter
+- [x] Outer join missing-record query uses `IS NULL` check
+- [x] Silent inner join trap clearly explained with both query variations
+- [x] `ALTER TABLE` successfully executed and invalid status rejected
+- [x] Integrated synthesis report combines joins, aggregation, grouping, and ordering
 
 ### Concluding Reflection
-1. What was the most significant challenge when decomposing the unnormalized flat table into 3NF, and how did separating entities improve data integrity?
-   
-   
+1. What was the most significant challenge when decomposing the unnormalized flat table into 3NF, and how did separating entities improve data integrity?  
+   The most significant challenge in Task 1 was recognizing that `session_code` alone does not uniquely identify a session across events: in `eventhub_seed.sql`, `'SESS-A1'` appears under both `booking_id = 101` (`Standard`, `500.00`, speakers `Dr. Perez, Engr. Cruz`) and `booking_id = 103` (`Student`, `250.00`, speakers `Dr. Perez, Ms. Lim`). Modeling `booking_sessions` with `session_booking_id` plus `UNIQUE (booking_id, session_code)` and linking `session_speakers` via `(session_booking_id, speaker_id)` prevented cross-booking speaker or price collisions. Separating `organizers`, `venues`, `events`, `bookings`, `booking_sessions`, and `speakers` eliminated all three anomalies from `event_booking_flat`: in Task 3 we inserted `'V-CAMPUS'` independently without dummy bookings, in Task 6 we updated `'V-PARK'`'s `venue_status` in a single primary-key row instead of patching multiple duplicated rows, and MySQL `FOREIGN KEY`, `UNIQUE`, and `CHECK` guardrails (`chk_booking_sessions_price`, `chk_venues_status`) now block invalid data at the storage layer.
 
-2. What are the practical performance tradeoffs between keeping a single flat table versus querying multiple normalized tables using `JOIN`s in a high-traffic production environment?
+2. What are the practical performance tradeoffs between keeping a single flat table versus querying multiple normalized tables using `JOIN`s in a high-traffic production environment?  
+   A single flat table avoids runtime `JOIN` overhead on read-heavy queries, whereas our 3NF schema required joining 5 tables in Task 5 (`booking_sessions -> bookings -> events -> venues -> organizers`) and 4 tables in Task 6's synthesis report, increasing CPU/memory work for the optimizer as row volumes grow. However, in a high-traffic OLTP system, keeping a flat table incurs heavy write amplification, lock contention across duplicated rows during updates (such as changing `'V-METRO'` capacity or `'V-PARK'` status), bloated row width from repeated `VARCHAR` strings, and severe inconsistency risks. Normalizing to 3NF makes writes (`INSERT`, `UPDATE`, `DELETE`) fast, compact, and anomaly-free on single primary-key rows, while read performance on multi-table reports can be tuned cleanly with foreign-key indexes, summary views, or targeted caching/materialized reporting tables without sacrificing source-of-truth integrity.
