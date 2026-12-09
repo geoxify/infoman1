@@ -18,7 +18,7 @@ The **Paws & Care Veterinary Clinic Management System** tracks pet owners, regis
 
 ```mermaid
 erDiagram
-    OWNER ||--o{ PET : "owns (1:N, owner_id nullable, ON DELETE RESTRICT)"
+    OWNER |o--o{ PET : "owns (0..1:N, owner_id nullable, ON DELETE RESTRICT)"
     PET ||--o{ VACCINATION_RECORD : "receives (1:N, ON DELETE CASCADE)"
     PET ||--o{ APPOINTMENT : "books (1:N, ON DELETE RESTRICT)"
     VETERINARIAN ||--o{ APPOINTMENT : "attends (1:N, ON DELETE RESTRICT)"
@@ -81,7 +81,7 @@ In [`release/transactions_and_savepoint.sql`](./release/transactions_and_savepoi
 | Identity | Scope | Privileges | Why Isolated |
 |---|---|---|---|
 | `'root'@'localhost'` | Maintainer only | Full DDL/DML/grants | Installs `release/*.sql`; never used by runtime app |
-| `'vetclinic_app'@'localhost'` | Spring Boot runtime (`DB_USERNAME`) | `SELECT, INSERT, UPDATE, DELETE` on `vetclinic_db.*` only | Zero DDL (`CREATE`/`ALTER`/`DROP` → `ERROR 1142`); enforced alongside `spring.jpa.hibernate.ddl-auto=none` |
+| `'vetclinic_app'@'localhost'` | Spring Boot runtime (`DB_USERNAME`) | `SELECT, INSERT, UPDATE, DELETE` on `vetclinic_db.*` (plus identical DML-only rehearsal schemas `vetclinic_clean_check`, `vetclinic_priv_test`, `vetclinic_restore_check`); separate disposable `vetclinic_test.*` JUnit database only when running local Maven tests | Zero DDL on `vetclinic_db` (`CREATE`/`ALTER`/`DROP` → `ERROR 1142` in `evidence/access_control_verification.txt`); paired with `spring.jpa.hibernate.ddl-auto=none` (preferred over `validate` on `vetclinic_db` because the cumulative `webdev2` repository still carries earlier Week 7–9 lab `@Entity` classes used by the regression suite on disposable `vetclinic_test`) |
 | `'vetclinic_report'@'localhost'` | Read-only SQL reporting | `SELECT` on the 3 views only | Zero base-table `SELECT` (`clinic_user.password_hash` hidden) and zero write grants (`UPDATE` on view → `ERROR 1142`) |
 | `'vetclinic_backup'@'localhost'` | Logical dump only | `SELECT, SHOW VIEW, LOCK TABLES` on `vetclinic_db.*` | Prevents `vetclinic_app` from holding dump/lock administration |
 | `'vetclinic_restore'@'localhost'` | Restore target only | Schema/data/view restore on `vetclinic_restore_check.*` only | Prevents accidental overwrite of live `vetclinic_db` |

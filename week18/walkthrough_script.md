@@ -6,7 +6,7 @@
 - **Target Duration:** ~11–13 minutes (natural pace, clear screen zoom, zero rushed jumps)
 - **YouTube Visibility:** **Unlisted** (test playback in an Incognito/signed-out window before submitting)
 
-> Mirror of [`webdev2/docs/week18/walkthrough_script.md`](https://github.com/geoxify/webdev2/blob/finals/docs/week18/walkthrough_script.md) — see the full shot-by-shot cues and natural narration there or below.
+> Mirror of [`webdev2/docs/week18/walkthrough_script.md`](https://github.com/geoxify/webdev2/blob/finals/docs/week18/walkthrough_script.md) — see the full Chapters 1–7 cues and narration there; quick pre-recording setup commands are provided below.
 
 ---
 

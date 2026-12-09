@@ -32,7 +32,7 @@
    ```powershell
    .\mvnw.cmd clean verify
    ```
-   Artifact produced: `target\webdev2-0.0.1-SNAPSHOT.jar` (contains **no** `application-local.properties` or `.env*` secrets).
+   Artifact produced: `target\webdev2-0.0.1-SNAPSHOT.jar` (contains **no** `application-local.properties` or `.env*` secrets). Note: running `clean verify` targets disposable `vetclinic_test` (`ddl-auto=update`), so `TEST_DB_USERNAME` must use a dedicated test-DB account or hold privileges scoped strictly to `vetclinic_test.*` — never grant DDL on `vetclinic_db`.
 2. Supply runtime configuration strictly via environment variables (see `release/env.example`):
    ```powershell
    $env:SERVER_PORT = "8080"
@@ -40,7 +40,7 @@
    $env:DB_USERNAME = "vetclinic_app"
    $env:DB_PASSWORD = "<LOCAL_APP_PASSWORD>"
    ```
-3. On a fresh database where `clinic_user` is empty, run **once** with `SEED_DEMO_USERS=true` and temporary `DEMO_MANAGER_PASSWORD` / `DEMO_READER_PASSWORD` / `DEMO_OWNER_PASSWORD` env vars so `ClinicUserSeeder` writes BCrypt (`strength=12`) hashes into `clinic_user`. Then restart with `SEED_DEMO_USERS=false` and clear the demo password variables:
+3. `release/application-release.properties` sets `app.seed.pets.enabled=false` so legacy `PetDataSeeder` never runs or logs startup dumps in release mode (`release/seed.sql` owns clinic records). On a fresh database where `clinic_user` is empty, run **once** with `SEED_DEMO_USERS=true` and temporary `DEMO_MANAGER_PASSWORD` / `DEMO_READER_PASSWORD` / `DEMO_OWNER_PASSWORD` env vars so `ClinicUserSeeder` writes BCrypt (`strength=12`) hashes into `clinic_user` *(if restoring directly from `release/backup_sanitized.sql`, run `DELETE FROM clinic_user;` first so `ClinicUserSeeder` replaces `<SANITIZED_BCRYPT_HASH>` placeholders instead of skipping existing usernames)*. Then restart with `SEED_DEMO_USERS=false` and clear the demo password variables:
    ```powershell
    java -jar target\webdev2-0.0.1-SNAPSHOT.jar --spring.profiles.active=release
    ```

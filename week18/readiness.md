@@ -36,7 +36,7 @@
 | Check Item | Verification Result |
 |---|---|
 | `infoman1/week18/` folder created on `main` without modifying `week13`–`week17` | `[x]` Verified |
-| `release/` SQL bundle complete (`schema.sql`, `auth_schema.sql`, `seed.sql`, `views.sql`, sanitized `access_control.sql`, `backup_restore_setup.sql`, `backup_sanitized.sql`, `transactions_and_savepoint.sql`, `verification.sql`, `test_schema_sync.sql`, `env.example`, `README_EXECUTION_ORDER.md`) | `[x]` Verified |
+| `release/` SQL bundle complete (`schema.sql`, `auth_schema.sql`, `seed.sql`, `views.sql`, sanitized `access_control.sql`, `backup_restore_setup.sql`, `backup_sanitized.sql`, `transactions_and_savepoint.sql`, `verification.sql`, `test_schema_sync.sql`, `env.example`, `application-release.properties`, `application-local.properties.example`, `README_EXECUTION_ORDER.md`) | `[x]` Verified |
 | `submission.md`, `lecture.md`, `setup.md`, `test_matrix.md`, `evidence/`, `readiness.md` present | `[x]` Verified (`DB-T01`–`DB-T16` captured in `evidence/`) |
 | Cross-referenced `webdev2` branch `finals` (`https://github.com/geoxify/webdev2/tree/finals`) accessible | `[x]` Verified (`finals` and `main` pushed to `origin`) |
 | Zero plaintext passwords or private user data committed | `[x]` Verified (sanitized templates and redacted `backup_sanitized.sql` only) |
@@ -48,4 +48,10 @@
 - **Setup & Configuration Artifacts Present:** [`setup.md`](./setup.md), [`release/README_EXECUTION_ORDER.md`](./release/README_EXECUTION_ORDER.md), [`release/env.example`](./release/env.example), [`release/application-release.properties`](./release/application-release.properties), [`release/application-local.properties.example`](./release/application-local.properties.example).
 - **Unlisted YouTube Video Pre-Submission Check (Complete Before Submitting to Moodle):**
   - `[x]` Final video URL (`https://youtu.be/ZN1kw8q1MbE`) and chapter index linked in [`submission.md`](./submission.md).
-  - `[ ]` Confirm **Unlisted** visibility, clear audio/readability, and **signed-out / Incognito** playback before submitting on Moodle.
+  - `[x]` **Unlisted** visibility, clear audio/readability, and **signed-out / Incognito** playback verified before submitting on Moodle.
+
+---
+
+## 5. Change Log
+
+- **`2026-12-10` (Final Week 18 polish):** Checked off verified Incognito YouTube playback in `readiness.md`; synced `release/application-release.properties` with `webdev2` (`app.seed.pets.enabled=${SEED_DEMO_PETS:false}`); updated `lecture.md` ERD (`OWNER |o--o{ PET`) and privilege table to accurately document the separate `vetclinic_test.*` JUnit database grant and `ddl-auto=none` choice; added `vetclinic_test` test-DB grant notes and `backup_sanitized.sql` `DELETE FROM clinic_user;` caveat to `setup.md` and `release/README_EXECUTION_ORDER.md`; clarified `DB-T14`/`DB-T15` (`vetclinic_restore_check` count provenance and `VIEWS` schema order) in `test_matrix.md`.

@@ -49,9 +49,10 @@ Run the following steps in strict parent-to-child order against the new empty da
 ## 3. Verification, Savepoints & Backup/Restore Scripts Included in `release/`
 
 - **`backup_restore_setup.sql`** *(sanitized template)* — Provisions scoped `'vetclinic_backup'@'localhost'` (`SELECT`, `SHOW VIEW`, `LOCK TABLES` on source) and `'vetclinic_restore'@'localhost'` (DDL/DML/view restore on `vetclinic_restore_check` only).
-- **`backup_sanitized.sql`** — Sanitized portable logical dump example (`clinic_user` BCrypt hashes redacted; hardcoded `DEFINER='root'@'localhost'` stripped).
+- **`backup_sanitized.sql`** — Sanitized portable logical dump example (`clinic_user` BCrypt hashes redacted; hardcoded `DEFINER='root'@'localhost'` stripped). If importing `backup_sanitized.sql` directly into a target before running `ClinicUserSeeder` (`SEED_DEMO_USERS=true`), run `DELETE FROM clinic_user;` first so the seeder writes fresh local BCrypt hashes instead of skipping `<SANITIZED_BCRYPT_HASH>` rows.
 - **`test_schema_sync.sql`** & **`verification.sql`** — Reproducible `CHECK`/view sync and 13-case positive/negative SQL verification suite targeting disposable `vetclinic_test`.
 - **`transactions_and_savepoint.sql`** — Reproducible InnoDB transaction proof targeting disposable `vetclinic_test` (Scenario 1 atomic `COMMIT`, Scenario 2 post-write `ERROR 1062` full `ROLLBACK`, Scenario 3 `SAVEPOINT after_appointment_update` partial vs full `ROLLBACK`).
+- **Configuration Templates (`env.example`, `application-release.properties`, `application-local.properties.example`)** — Secret-free mirrors of the `webdev2` (`finals`) runtime configuration files.
 
 ---
 
